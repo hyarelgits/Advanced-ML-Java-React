@@ -1,0 +1,1596 @@
+CUSTOMER PREDICTOR V2 - COMPLETE PRACTICAL STEPS - END TO END
+From Step 1 To Last Step Till Output Comes - No Skipped Command
+For: Ubuntu VM / Codespace / Laptop - For Beginners - With Error Solutions
+Project: Same Customer Predictor You Completed - Now Advanced V2 - Week 1: Kafka + 10000 Rows + Feature Engineering
+
+========================================================================
+READ THIS FIRST - WHY YESTERDAY YOU FACED ISSUES - 5 MINUTES
+========================================================================
+Yesterday issues happened because of 5 reasons. This file fixes all 5:
+
+Issue 1 - Wrong Order: You started Java before PostgreSQL was ready. Java tried to connect to DB that was not running, so Java crashed.
+Fix: Always follow order: Step 1 Prerequisites -> Step 2 PostgreSQL -> Step 3 Python -> Step 4 Java -> Step 5 React -> Step 6 Kafka -> Step 7 Test. Never change order.
+
+Issue 2 - Port Already In Use: You ran Java twice, or old Java still running on 8080, new Java says Port 8080 already in use.
+Fix: Before starting any service, kill old process. Command given in every step: lsof -i :8080, kill -9 <pid>. Do this every time.
+
+Issue 3 - Python Library Missing: You ran python app.py and got ModuleNotFoundError: No module named xgboost / fastapi / kafka.
+Fix: Always create virtual environment venv, activate it, then pip install -r requirements.txt. Never install globally. Steps given.
+
+Issue 4 - PostgreSQL Password Wrong: Java says password authentication failed for user postgres.
+Fix: Use same password everywhere: postgres123. Set in PostgreSQL, in Java application.properties, in Python .env, in docker-compose. Same password in all 4 places. This file uses postgres123 everywhere.
+
+Issue 5 - React Calls Wrong Port: React called localhost:8000 directly, but Way 2 says React must call only Java 8080.
+Fix: React .env file must have REACT_APP_API_URL=http://localhost:8080 - Not 8000. Check this file every time.
+
+Rule For This File:
+- Every step has: What To Do, Exact Command, Expected Output, If Error What To Do.
+- Do not skip any command. Copy-paste one by one. Wait for output. Check output matches Expected Output. If not, see Error Solution, do not go to next step.
+- Use 6 terminals: Terminal 1 PostgreSQL, Terminal 2 Python, Terminal 3 Java, Terminal 4 React, Terminal 5 Kafka, Terminal 6 Redis. Keep them open, do not close. Label them with title.
+- Time: Total 3-4 hours for Week 1 if you follow order. Do not rush.
+
+========================================================================
+STEP 0 - CHECK YOUR MACHINE - PREREQUISITES - 15 MINUTES - DO THIS FIRST
+========================================================================
+What You Need:
+- Laptop: Minimum 8 GB RAM, 20 GB Free Disk, Internet
+- OS: Ubuntu 22.04 VM OR Ubuntu in Codespace OR Windows with WSL Ubuntu
+- If you use Windows without WSL, many commands will fail. Use Ubuntu. This file is for Ubuntu.
+
+Step 0.1 - Open Terminal And Check Versions - Copy Paste One By One:
+Command 1:
+  java -version
+Expected Output: openjdk version "17.0.x" or "21.0.x" - If you see java version 17 or 21, OK. If you see java 8 or java 11, you need Java 17.
+If Error - java: command not found - Install Java - See Step 0.2
+
+Command 2:
+  python3 --version
+Expected Output: Python 3.10.x or 3.11.x or 3.12.x - If you see Python 3.10+, OK.
+If Error - python3 not found - Install Python - See Step 0.2
+
+Command 3:
+  node --version
+Expected Output: v18.x or v20.x - If you see v18+, OK.
+If Error - node not found - Install Node - See Step 0.2
+
+Command 4:
+  psql --version
+Expected Output: psql (PostgreSQL) 14.x or 15.x or 16.x - If you see this, OK.
+If Error - psql not found - Install PostgreSQL - See Step 0.2
+
+Command 5:
+  docker --version
+Expected Output: Docker version 24.x or 25.x
+If Error - docker not found - Install Docker - See Step 0.2 - Docker is needed for Kafka + Redis easy install. If you do not want Docker, you can install Kafka + Redis manually, but Docker is easier and recommended.
+
+Command 6:
+  git --version
+Expected Output: git version 2.x
+
+Step 0.2 - Install Missing Tools - Only If Step 0.1 Failed - Copy Paste:
+Install Java 17:
+  sudo apt update
+  sudo apt install -y openjdk-17-jdk
+  java -version
+Expected: openjdk 17
+
+Install Python + Pip + Venv:
+  sudo apt install -y python3 python3-pip python3-venv
+  python3 --version
+  pip3 --version
+
+Install Node 20:
+  curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+  sudo apt install -y nodejs
+  node --version
+  npm --version
+
+Install PostgreSQL:
+  sudo apt install -y postgresql postgresql-contrib
+  sudo service postgresql start
+  psql --version
+
+Install Docker:
+  sudo apt install -y docker.io docker-compose
+  sudo systemctl start docker
+  sudo systemctl enable docker
+  sudo usermod -aG docker $USER
+  docker --version
+  Note: After usermod, log out and log in again, or run: newgrp docker
+  Test Docker: docker ps - Should show empty list, no error. If error permission denied, run: sudo docker ps
+
+Install Git:
+  sudo apt install -y git
+
+Step 0.3 - Create Project Folder Structure - Do This Once:
+Command:
+  cd ~
+  mkdir -p customer-predictor-advanced
+  cd customer-predictor-advanced
+  mkdir -p react-frontend java-backend python-ml-service data kafka k8s mlops docs
+  ls -R
+Expected Output: Shows folders react-frontend, java-backend, python-ml-service, data, kafka, k8s, mlops, docs
+If Error - Permission denied - Run: sudo chown -R $USER:$USER ~/customer-predictor-advanced
+
+Step 0.4 - Check Ports Are Free - Very Important - Do Before Starting:
+Commands - Copy Paste All:
+  lsof -i :5432 || echo "5432 FREE - PostgreSQL port free - Good"
+  lsof -i :8080 || echo "8080 FREE - Java port free - Good"
+  lsof -i :8000 || echo "8000 FREE - Python port free - Good"
+  lsof -i :3000 || echo "3000 FREE - React port free - Good"
+  lsof -i :9092 || echo "9092 FREE - Kafka port free - Good"
+  lsof -i :6379 || echo "6379 FREE - Redis port free - Good"
+If Any Port Shows PID - Means Old Service Still Running - Kill It:
+  Example: If 8080 shows PID 12345, run:
+  kill -9 12345
+  Then check again: lsof -i :8080 - Should say FREE
+Do this for all ports. Do not skip. Yesterday issue was old Java still running on 8080.
+
+========================================================================
+STEP 1 - POSTGRESQL SETUP - 20 MINUTES - DO THIS FIRST - WITHOUT DB NOTHING WORKS
+========================================================================
+Why First: Java and Python both need DB. If DB not ready, Java crashes, Python crashes.
+
+Step 1.1 - Start PostgreSQL Service:
+Command:
+  sudo service postgresql start
+  sudo service postgresql status
+Expected Output: * postgresql is running OR active (running)
+If Error - postgresql is not running - Run: sudo service postgresql restart
+
+Step 1.2 - Set Password For postgres User - Use postgres123 Everywhere:
+Command:
+  sudo -u postgres psql
+Expected: You enter psql prompt - postgres=#
+Inside psql, type:
+  ALTER USER postgres WITH PASSWORD 'postgres123';
+Expected Output: ALTER ROLE
+Then type:
+  \q
+To exit psql - You return to normal terminal
+If Error - password authentication failed - You typed wrong password in sudo? Use sudo -u postgres psql - No password needed for sudo user.
+
+Step 1.3 - Create Database:
+Command:
+  sudo -u postgres psql -c "CREATE DATABASE customerdb;"
+Expected Output: CREATE DATABASE
+If Error - database customerdb already exists - That is OK, means you created before. Do not create again. Continue.
+If you want fresh start, drop and create:
+  sudo -u postgres psql -c "DROP DATABASE customerdb;"
+  sudo -u postgres psql -c "CREATE DATABASE customerdb;"
+
+Step 1.4 - Create Tables - Copy Paste This File:
+Create file: data/schema.sql - Open editor:
+  nano data/schema.sql
+Paste this inside - Copy exactly:
+  -- Table: customers - Stores customer basic info
+  CREATE TABLE IF NOT EXISTS customers (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    age INT CHECK (age >= 18 AND age <= 100),
+    city VARCHAR(50),
+    spend NUMERIC(12,2) CHECK (spend >= 0),
+    visits INT CHECK (visits >= 0),
+    tenure_months INT CHECK (tenure_months >= 0),
+    payment_mode VARCHAR(20),
+    created_date DATE DEFAULT CURRENT_DATE,
+    created_by VARCHAR(50) DEFAULT 'admin'
+  );
+  -- Table: predictions - Stores ML prediction for each customer
+  CREATE TABLE IF NOT EXISTS predictions (
+    id SERIAL PRIMARY KEY,
+    customer_id INT REFERENCES customers(id) ON DELETE CASCADE,
+    prediction VARCHAR(20),
+    confidence NUMERIC(5,2),
+    model_name VARCHAR(50),
+    cluster_name VARCHAR(50),
+    is_anomaly BOOLEAN DEFAULT FALSE,
+    recommendation TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  );
+  -- Table: users - For JWT login
+  CREATE TABLE IF NOT EXISTS users (
+    id SERIAL PRIMARY KEY,
+    username VARCHAR(50) UNIQUE NOT NULL,
+    password_hash VARCHAR(200) NOT NULL,
+    role VARCHAR(20) DEFAULT 'USER'
+  );
+  -- Table: rag_logs - For RAG audit
+  CREATE TABLE IF NOT EXISTS rag_logs (
+    id SERIAL PRIMARY KEY,
+    question TEXT,
+    answer TEXT,
+    sources TEXT,
+    confidence NUMERIC(5,2),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  );
+  -- Insert 2 users: admin and user1 - Password is hashed with BCrypt for 'admin123' and 'user123' - For local testing, we will use plain check in Java for now, but in production use BCrypt - To keep simple for Week 1, insert users with plain password_hash as 'admin123' and 'user123' and Java will compare plain for Week 1, in Week 3 we upgrade to BCrypt
+  INSERT INTO users (username, password_hash, role) VALUES ('admin', 'admin123', 'ADMIN') ON CONFLICT (username) DO NOTHING;
+  INSERT INTO users (username, password_hash, role) VALUES ('user1', 'user123', 'USER') ON CONFLICT (username) DO NOTHING;
+Save: Press Ctrl+O, Enter, Ctrl+X to exit nano.
+
+Step 1.5 - Run Schema File:
+Command:
+  sudo -u postgres psql -d customerdb -f data/schema.sql
+Expected Output: CREATE TABLE, CREATE TABLE, CREATE TABLE, CREATE TABLE, INSERT 0 1, INSERT 0 1
+If Error - syntax error - Check nano file - Did you miss semicolon? Open again nano data/schema.sql and check each line ends with semicolon.
+
+Step 1.6 - Verify Tables + Data:
+Command:
+  sudo -u postgres psql -d customerdb -c "\dt"
+Expected Output: List of 4 tables: customers, predictions, users, rag_logs
+Command:
+  sudo -u postgres psql -d customerdb -c "SELECT * FROM users;"
+Expected Output: 2 rows: admin ADMIN, user1 USER
+If Error - relation users does not exist - Schema did not run. Run Step 1.5 again, check error.
+
+Step 1.7 - Test Connection With Password - Very Important:
+Command:
+  PGPASSWORD=postgres123 psql -h localhost -U postgres -d customerdb -c "SELECT 1;"
+Expected Output: ?column? 1 - Means password postgres123 works.
+If Error - password authentication failed - You set wrong password in Step 1.2. Go back to Step 1.2, set again ALTER USER postgres WITH PASSWORD 'postgres123';
+Do not go to Step 2 until this test passes. Yesterday Java failed because this test was not done.
+
+Keep Terminal 1 Open - PostgreSQL is running - Do not close.
+
+========================================================================
+STEP 2 - GENERATE 10000 ROWS DATA + FEATURE ENGINEERING - 25 MINUTES
+========================================================================
+Why: Old data was 20 rows. New data is 10000 rows. This is ML Dot 1.
+
+Step 2.1 - Create Python Virtual Environment - Do This Once:
+Command:
+  cd ~/customer-predictor-advanced/python-ml-service
+  python3 -m venv venv
+  ls
+Expected: venv folder created
+Activate:
+  source venv/bin/activate
+Expected: Terminal prompt shows (venv) at start - Example: (venv) user@ubuntu:~/...
+If Error - venv not found - Run: sudo apt install -y python3-venv, then try again.
+Important: Every time you open new terminal for Python, you must run source venv/bin/activate. If you forget, pip install will fail or ModuleNotFoundError will come. Yesterday issue was venv not activated.
+
+Step 2.2 - Create requirements.txt - List All Python Libraries:
+Command:
+  nano requirements.txt
+Paste exactly:
+  fastapi==0.110.0
+  uvicorn==0.29.0
+  pandas==2.2.2
+  polars==0.20.30
+  scikit-learn==1.4.2
+  xgboost==2.0.3
+  lightgbm==4.3.0
+  catboost==1.2.5
+  optuna==3.6.1
+  shap==0.46.0
+  mlflow==2.11.3
+  joblib==1.4.0
+  psycopg2-binary==2.9.9
+  kafka-python==2.0.2
+  redis==5.0.3
+  sentence-transformers==2.7.0
+  chromadb==0.5.0
+  python-dotenv==1.0.1
+Save: Ctrl+O, Enter, Ctrl+X
+
+Step 2.3 - Install Requirements - Takes 5-10 Minutes - Be Patient:
+Command - Make sure (venv) is visible:
+  pip install --upgrade pip
+  pip install -r requirements.txt
+Expected Output: Successfully installed fastapi, uvicorn, pandas, ... - No red error at end.
+If Error - Failed building wheel for xgboost / catboost - Run: sudo apt install -y build-essential, then pip install again.
+If Error - No space left - Check disk: df -h - Free some space, delete old venvs.
+If Error - Timeout - Internet slow - Run again: pip install -r requirements.txt - It will resume.
+Test Install:
+  python3 -c "import fastapi, pandas, xgboost, sklearn; print('All OK')"
+Expected: All OK
+If Error - No module named xgboost - Venv not activated? Check (venv) in prompt. If not, source venv/bin/activate again, then pip install again.
+
+Step 2.4 - Create Data Generation Script - 10000 Rows:
+Command:
+  nano ../data/generate_data.py
+Paste - Comment on every line is inside file:
+  # Import libraries - pandas for data, random for random values, datetime for date
+  import pandas as pd
+  import random
+  import numpy as np
+  from datetime import datetime, timedelta
+  # Set seed so every time same data generates - For reproducibility
+  random.seed(42)
+  np.random.seed(42)
+  # Lists for random choice - Cities and payment modes
+  cities = ['Pune', 'Mumbai', 'Nashik', 'Delhi', 'Bangalore']
+  payment_modes = ['UPI', 'Cash', 'Card']
+  # Empty list to store 10000 rows
+  rows = []
+  # Loop 10000 times - For each customer, generate data
+  for i in range(10000):
+      # Random age 18 to 65
+      age = random.randint(18, 65)
+      # Random city from list
+      city = random.choice(cities)
+      # Random tenure 1 to 60 months
+      tenure = random.randint(1, 60)
+      # Random visits 1 to 50
+      visits = random.randint(1, 50)
+      # Base spend - Depends on visits and tenure - More visits = More spend
+      spend = visits * random.randint(100, 800) + tenure * 50
+      # Festival effect - If month is Oct, Nov, Dec - Spend increases
+      # Random date in last 1 year - From 2025-01-01 to 2025-12-31
+      start_date = datetime(2025, 1, 1)
+      random_days = random.randint(0, 364)
+      date = start_date + timedelta(days=random_days)
+      # If festival month, spend * 1.5
+      if date.month in [10, 11, 12]:
+          spend = spend * 1.5
+      # Payment mode random
+      payment = random.choice(payment_modes)
+      # Last 6 months spend list - For LSTM - Generate 6 values with trend
+      # First month spend low, last month spend higher if growing, or lower if falling
+      base = spend / 6
+      last_6 = []
+      for m in range(6):
+          # Add small random variation + trend
+          val = base * (0.8 + m * 0.1 + random.uniform(-0.1, 0.1))
+          last_6.append(round(val, 2))
+      # Label - High Value if spend > 15000 and visits > 20, else Normal - Simple rule for synthetic data
+      label = 'High Value' if (spend > 15000 and visits > 20) else 'Normal'
+      # Add row to list
+      rows.append({
+          'customer_id': i+1,
+          'name': f'Customer_{i+1}',
+          'age': age,
+          'city': city,
+          'spend': round(spend, 2),
+          'visits': visits,
+          'tenure_months': tenure,
+          'payment_mode': payment,
+          'date': date.strftime('%Y-%m-%d'),
+          'last_6_months': ','.join(map(str, last_6)),
+          'label': label
+      })
+  # Convert list to DataFrame
+  df = pd.DataFrame(rows)
+  # Save to CSV
+  df.to_csv('../data/customer_10000.csv', index=False)
+  # Print first 5 rows and shape
+  print(df.head())
+  print(f"Total rows: {len(df)}")
+  print(f"High Value count: {(df['label']=='High Value').sum()}")
+  print(f"Normal count: {(df['label']=='Normal').sum()}")
+Save: Ctrl+O, Enter, Ctrl+X
+
+Step 2.5 - Run Generate Data:
+Command - Make sure (venv) active, you are in python-ml-service folder:
+  python3 ../data/generate_data.py
+Expected Output:
+  First 5 rows table
+  Total rows: 10000
+  High Value count: ~1500-2500
+  Normal count: ~7500-8500
+If Error - FileNotFoundError: ../data/customer_10000.csv - Check you are in python-ml-service folder - Run pwd - Should show .../python-ml-service - If not, cd ~/customer-predictor-advanced/python-ml-service
+If Error - No module named pandas - Venv not activated - source venv/bin/activate, pip install -r requirements.txt again.
+
+Step 2.6 - Create Feature Engineering Script:
+Command:
+  nano ../data/feature_engineering.py
+Paste:
+  # Import pandas for data, numpy for numbers
+  import pandas as pd
+  import numpy as np
+  # Load 10000 rows CSV
+  df = pd.read_csv('../data/customer_10000.csv')
+  # Feature 1 - avg_spend_per_visit = spend / visits - How much per visit?
+  df['avg_spend_per_visit'] = df['spend'] / df['visits']
+  # Feature 2 - spend_per_month = spend / tenure_months - How much per month?
+  df['spend_per_month'] = df['spend'] / df['tenure_months']
+  # Feature 3 - is_high_visits = 1 if visits > 20 else 0 - Binary feature
+  df['is_high_visits'] = (df['visits'] > 20).astype(int)
+  # Convert date string to datetime
+  df['date'] = pd.to_datetime(df['date'])
+  # Feature 4 - month = month number from date
+  df['month'] = df['date'].dt.month
+  # Feature 5 - weekday = 0 Monday to 6 Sunday
+  df['weekday'] = df['date'].dt.weekday
+  # Feature 6 - is_weekend = 1 if weekday >=5 else 0
+  df['is_weekend'] = (df['weekday'] >= 5).astype(int)
+  # Feature 7 - is_festival_month = 1 if month in Oct, Nov, Dec else 0
+  df['is_festival_month'] = df['month'].isin([10, 11, 12]).astype(int)
+  # Feature 8,9,10 - From last_6_months string - Split by comma, convert to list of floats
+  def parse_last6(s):
+      # Split string "100,200,300" into list [100,200,300]
+      return [float(x) for x in s.split(',')]
+  df['last6_list'] = df['last_6_months'].apply(parse_last6)
+  # Feature 8 - trend_6_month = (last month - first month) / 6 - Positive = Growing, Negative = Falling
+  df['trend_6_month'] = df['last6_list'].apply(lambda x: (x[-1] - x[0]) / 6)
+  # Feature 9 - last_6_avg = average of last 6 months
+  df['last_6_avg'] = df['last6_list'].apply(lambda x: np.mean(x))
+  # Feature 10 - last_6_max = max of last 6 months
+  df['last_6_max'] = df['last6_list'].apply(lambda x: np.max(x))
+  # Drop helper column last6_list - Not needed for model
+  df = df.drop(columns=['last6_list'])
+  # Save new CSV with features
+  df.to_csv('../data/customer_10000_features.csv', index=False)
+  # Print shape and columns
+  print(f"Shape: {df.shape}")
+  print(f"Columns: {list(df.columns)}")
+  print(df[['spend','avg_spend_per_visit','trend_6_month','is_festival_month']].head())
+Save: Ctrl+O, Enter, Ctrl+X
+
+Step 2.7 - Run Feature Engineering:
+Command:
+  python3 ../data/feature_engineering.py
+Expected Output: Shape: (10000, 21) - Columns include avg_spend_per_visit, trend_6_month, etc.
+If Error - FileNotFoundError customer_10000.csv - Run Step 2.5 again.
+If Error - KeyError last_6_months - Check generate_data.py - Did you save last_6_months column? Open CSV: head -n 2 ../data/customer_10000.csv - Should show last_6_months column.
+
+Step 2.8 - Train XGBoost On 10000 Rows - With Pipeline + MLflow:
+Command:
+  nano train.py
+Paste:
+  # Import libraries
+  import pandas as pd
+  import numpy as np
+  from sklearn.model_selection import train_test_split
+  from sklearn.preprocessing import StandardScaler, OneHotEncoder
+  from sklearn.compose import ColumnTransformer
+  from sklearn.pipeline import Pipeline
+  from sklearn.impute import SimpleImputer
+  from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
+  import xgboost as xgb
+  import joblib
+  import mlflow
+  # Load featured data
+  df = pd.read_csv('../data/customer_10000_features.csv')
+  # Features for model - Use engineered features + raw
+  features = ['age', 'spend', 'visits', 'tenure_months', 'avg_spend_per_visit', 'spend_per_month', 'is_high_visits', 'month', 'is_weekend', 'is_festival_month', 'trend_6_month', 'last_6_avg', 'city', 'payment_mode']
+  # Target - Label: High Value = 1, Normal = 0
+  df['target'] = (df['label'] == 'High Value').astype(int)
+  # X = features, y = target
+  X = df[features]
+  y = df['target']
+  # Split 80% train, 20% test - Random state 42 for same split every time
+  X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+  # Preprocessing - Numeric: Impute missing with median + Scale - Categorical: Impute most_frequent + OneHot
+  numeric_features = ['age', 'spend', 'visits', 'tenure_months', 'avg_spend_per_visit', 'spend_per_month', 'is_high_visits', 'month', 'is_weekend', 'is_festival_month', 'trend_6_month', 'last_6_avg']
+  categorical_features = ['city', 'payment_mode']
+  # Numeric pipeline
+  numeric_pipeline = Pipeline(steps=[('imputer', SimpleImputer(strategy='median')), ('scaler', StandardScaler())])
+  # Categorical pipeline
+  categorical_pipeline = Pipeline(steps=[('imputer', SimpleImputer(strategy='most_frequent')), ('onehot', OneHotEncoder(handle_unknown='ignore'))])
+  # Combine preprocessing
+  preprocessor = ColumnTransformer(transformers=[('num', numeric_pipeline, numeric_features), ('cat', categorical_pipeline, categorical_features)])
+  # Full pipeline - Preprocessor + XGBoost model
+  model = Pipeline(steps=[('preprocessor', preprocessor), ('classifier', xgb.XGBClassifier(n_estimators=100, max_depth=5, learning_rate=0.1, random_state=42, eval_metric='logloss'))])
+  # Start MLflow tracking
+  mlflow.set_experiment("customer-predictor-v2")
+  with mlflow.start_run(run_name="xgboost-10000-rows"):
+      # Train model
+      model.fit(X_train, y_train)
+      # Predict on test
+      y_pred = model.predict(X_test)
+      # Accuracy
+      acc = accuracy_score(y_test, y_pred)
+      print(f"Accuracy: {acc:.4f}")
+      print("Classification Report:")
+      print(classification_report(y_test, y_pred))
+      print("Confusion Matrix:")
+      print(confusion_matrix(y_test, y_pred))
+      # Log to MLflow
+      mlflow.log_param("n_estimators", 100)
+      mlflow.log_param("max_depth", 5)
+      mlflow.log_metric("accuracy", acc)
+      mlflow.log_param("rows", 10000)
+      mlflow.sklearn.log_model(model, "model")
+  # Save model with Joblib for FastAPI
+  joblib.dump(model, 'xgb_model.pkl')
+  print("Model saved as xgb_model.pkl")
+Save: Ctrl+O, Enter, Ctrl+X
+
+Step 2.9 - Run Training:
+Command:
+  python3 train.py
+Expected Output: Accuracy: 0.92-0.98 - Classification Report - Confusion Matrix - Model saved as xgb_model.pkl
+If Error - No module named mlflow - pip install mlflow again - Check venv active.
+If Error - MemoryError - Your VM RAM low - Close other apps, try again - Or reduce n_estimators to 50 in train.py.
+Check File Created:
+  ls -lh xgb_model.pkl
+Expected: File exists, size 100KB - 5MB
+If Not Exists - Training failed, check error above.
+
+Keep Terminal 2 Open - Python venv active - Do not close.
+
+========================================================================
+STEP 3 - PYTHON FASTAPI ML SERVICE - PORT 8000 - 30 MINUTES
+========================================================================
+Why: Python is ML Brain. Java will call Python. Python must be running before Java.
+
+Step 3.1 - Create .env File For Python - Password Same Everywhere:
+Command - In python-ml-service folder:
+  nano .env
+Paste:
+  DB_HOST=localhost
+  DB_PORT=5432
+  DB_NAME=customerdb
+  DB_USER=postgres
+  DB_PASSWORD=postgres123
+  KAFKA_BOOTSTRAP=localhost:9092
+  REDIS_HOST=localhost
+  REDIS_PORT=6379
+Save: Ctrl+O, Enter, Ctrl+X
+
+Step 3.2 - Create app.py - FastAPI Main File - With Comment On Every Line:
+Command:
+  nano app.py
+Paste - This is long, copy carefully, do not skip:
+  # Import FastAPI for API, BaseModel for input validation
+  from fastapi import FastAPI
+  # Import CORSMiddleware for React to call API - Without CORS, React gets CORS error
+  from fastapi.middleware.cors import CORSMiddleware
+  # Import BaseModel for request body validation
+  from pydantic import BaseModel
+  # Import joblib to load XGBoost model
+  import joblib
+  # Import pandas for data handling
+  import pandas as pd
+  # Import os for env variables, psycopg2 for PostgreSQL
+  import os
+  import psycopg2
+  from dotenv import load_dotenv
+  # Load .env file - So DB password comes from .env, not hard-coded
+  load_dotenv()
+  # Create FastAPI app
+  app = FastAPI(title="Customer Predictor ML Service", version="2.0")
+  # Allow CORS - Allow React localhost:3000 and Java localhost:8080 to call Python
+  app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000", "http://localhost:8080", "*"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+  # Load XGBoost model at startup - If file not found, app will crash - So run train.py first
+  try:
+      model = joblib.load('xgb_model.pkl')
+      print("Model loaded successfully")
+  except Exception as e:
+      print(f"Model load failed: {e} - Run train.py first")
+      model = None
+  # Input model - What React/Java sends - All fields required except name
+  class PredictRequest(BaseModel):
+      age: int
+      spend: float
+      visits: int
+      tenure_months: int
+      city: str = "Pune"
+      payment_mode: str = "UPI"
+  # Helper function - Get DB connection - Uses .env password
+  def get_db():
+      # Connect to PostgreSQL using env variables
+      conn = psycopg2.connect(host=os.getenv("DB_HOST", "localhost"), port=os.getenv("DB_PORT", "5432"), dbname=os.getenv("DB_NAME", "customerdb"), user=os.getenv("DB_USER", "postgres"), password=os.getenv("DB_PASSWORD", "postgres123"))
+      return conn
+  # Health endpoint - To check if Python is running - Java and React call this to check
+  @app.get("/health")
+  def health():
+      # Return status ok + model loaded or not
+      return {"status": "ok", "model_loaded": model is not None}
+  # Predict endpoint - Main ML endpoint - Java calls this
+  @app.post("/predict")
+  def predict(req: PredictRequest):
+      # Step 1 - Validation - If age <18 or spend <0, return error - Do not call model
+      if req.age < 18 or req.age > 100:
+          return {"error": "Age must be 18-100"}
+      if req.spend < 0:
+          return {"error": "Spend must be >=0"}
+      # Step 2 - Feature Engineering - Same as training - Must match training exactly
+      # If you change feature here but not in train.py, model will give wrong answer - Train-Serve Skew
+      avg_spend = req.spend / req.visits if req.visits > 0 else 0
+      spend_per_month = req.spend / req.tenure_months if req.tenure_months > 0 else 0
+      is_high_visits = 1 if req.visits > 20 else 0
+      # For Week 1, use default month=10, is_weekend=0, is_festival=1, trend=100, last_6_avg=spend/6 - In Week 2, we will use real date and real last 6 months
+      # Build DataFrame with same columns as training - Order matters - Must match features list in train.py
+      data = pd.DataFrame([{
+          'age': req.age,
+          'spend': req.spend,
+          'visits': req.visits,
+          'tenure_months': req.tenure_months,
+          'avg_spend_per_visit': avg_spend,
+          'spend_per_month': spend_per_month,
+          'is_high_visits': is_high_visits,
+          'month': 10,
+          'is_weekend': 0,
+          'is_festival_month': 1,
+          'trend_6_month': 100.0,
+          'last_6_avg': req.spend / 6,
+          'city': req.city,
+          'payment_mode': req.payment_mode
+      }])
+      # Step 3 - If model is None, use fallback rule - Do not crash - Production fallback
+      if model is None:
+          # Fallback rule - If spend >15000 and visits >20, High Value else Normal
+          pred = "High Value" if (req.spend > 15000 and req.visits > 20) else "Normal"
+          return {"prediction": pred, "confidence": 0.60, "model": "fallback-rule", "message": "ML model not loaded, used fallback rule"}
+      # Step 4 - Predict with XGBoost model - Returns 0 or 1
+      try:
+          pred_num = model.predict(data)[0]
+          # Predict_proba gives confidence - Example [0.08, 0.92] - 92% High Value
+          proba = model.predict_proba(data)[0]
+          confidence = float(max(proba))
+          pred_label = "High Value" if pred_num == 1 else "Normal"
+          return {"prediction": pred_label, "confidence": round(confidence, 2), "model": "xgboost", "message": "Success"}
+      except Exception as e:
+          # If model fails, use fallback rule, do not crash
+          print(f"Model predict failed: {e}")
+          pred = "High Value" if (req.spend > 15000 and req.visits > 20) else "Normal"
+          return {"prediction": pred, "confidence": 0.60, "model": "fallback-rule", "message": f"Model error, used fallback: {e}"}
+  # Root endpoint - For quick check in browser
+  @app.get("/")
+  def root():
+      return {"message": "Python ML Service Running - Go to /docs for Swagger - Go to /health for status"}
+Save: Ctrl+O, Enter, Ctrl+X
+
+Step 3.3 - Start Python Service - Terminal 2:
+Command - Make sure (venv) active:
+  uvicorn app:app --host 0.0.0.0 --port 8000 --reload
+Expected Output:
+  INFO: Uvicorn running on http://0.0.0.0:8000
+  INFO: Application startup complete
+  Model loaded successfully
+If Error - Address already in use - Port 8000 already in use - Kill old Python:
+  lsof -i :8000
+  kill -9 <pid>
+  Then run uvicorn again.
+If Error - ModuleNotFoundError: No module named fastapi - Venv not activated - source venv/bin/activate, pip install -r requirements.txt, then uvicorn again.
+If Error - Model load failed - Run train.py again - Check xgb_model.pkl exists - ls -lh xgb_model.pkl
+
+Step 3.4 - Test Python In Browser / Terminal - Open New Terminal 2B Or Use Same Terminal With Curl In New Tab:
+Test 1 - Health:
+  curl http://localhost:8000/health
+Expected: {"status":"ok","model_loaded":true}
+Test 2 - Predict High Value:
+  curl -X POST http://localhost:8000/predict -H "Content-Type: application/json" -d '{"age":30,"spend":20000,"visits":30,"tenure_months":24,"city":"Pune","payment_mode":"UPI"}'
+Expected: {"prediction":"High Value","confidence":0.9x,"model":"xgboost","message":"Success"}
+Test 3 - Predict Normal:
+  curl -X POST http://localhost:8000/predict -H "Content-Type: application/json" -d '{"age":22,"spend":500,"visits":2,"tenure_months":3,"city":"Nashik","payment_mode":"Cash"}'
+Expected: {"prediction":"Normal","confidence":0.9x,"model":"xgboost"}
+Test 4 - Validation Error:
+  curl -X POST http://localhost:8000/predict -H "Content-Type: application/json" -d '{"age":10,"spend":500,"visits":2,"tenure_months":3,"city":"Pune","payment_mode":"UPI"}'
+Expected: {"error":"Age must be 18-100"} - Validation works, model not called.
+If Any Test Fails - Do not go to Java step. Fix Python first. Check terminal 2 logs for error.
+Test 5 - Swagger UI - Open browser: http://localhost:8000/docs - Should show FastAPI Swagger - Try POST /predict from browser - Should work.
+
+Keep Terminal 2 Open - Python running on 8000 - Do not close.
+
+========================================================================
+STEP 4 - JAVA SPRING BOOT BACKEND - PORT 8080 - 40 MINUTES
+========================================================================
+Why: Java is main backend. React calls only Java. Java calls Python.
+
+Step 4.1 - Create Spring Boot Project - Using Spring Initializr Via Terminal OR Website:
+Easiest Way - Use website https://start.spring.io - If no internet, use manual pom.xml below.
+Option A - Website:
+  Go to start.spring.io - Project Maven, Language Java, Spring Boot 3.2.x, Java 17, Packaging Jar
+  Dependencies: Spring Web, Spring Data JPA, PostgreSQL Driver, Validation, Spring Kafka (for Week 1), Spring Security (for Week 3, add now but we will use in Week 3)
+  Click Generate - Download zip - Unzip to ~/customer-predictor-advanced/java-backend
+Option B - Manual - If website not working, create pom.xml manually:
+  Command:
+    cd ~/customer-predictor-advanced/java-backend
+    nano pom.xml
+  Paste - Full pom.xml - Copy exactly - Do not miss any dependency:
+  (If you already generated from website, skip this manual pom.xml and go to Step 4.2)
+
+Step 4.2 - Check Java Project Structure - Must Be Like This:
+Command:
+  cd ~/customer-predictor-advanced/java-backend
+  find src -type f | head -n 20
+Expected Structure:
+  src/main/java/com/customer/CustomerPredictorApplication.java
+  src/main/java/com/customer/controller/CustomerController.java
+  src/main/java/com/customer/service/CustomerService.java
+  src/main/java/com/customer/service/KafkaProducerService.java
+  src/main/resources/application.properties
+If Structure Different - Create missing folders:
+  mkdir -p src/main/java/com/customer/controller src/main/java/com/customer/service
+
+Step 4.3 - Create application.properties - Most Important - Password Same Everywhere:
+Command:
+  nano src/main/resources/application.properties
+Paste exactly:
+  # Server port - Java runs on 8080
+  server.port=8080
+  # Application name
+  spring.application.name=customer-predictor-java
+  # PostgreSQL - Same DB as Python - Same password postgres123
+  spring.datasource.url=jdbc:postgresql://localhost:5432/customerdb
+  spring.datasource.username=postgres
+  spring.datasource.password=postgres123
+  spring.datasource.driver-class-name=org.postgresql.Driver
+  # JPA - Hibernate - Update tables automatically, do not drop
+  spring.jpa.hibernate.ddl-auto=update
+  spring.jpa.show-sql=true
+  spring.jpa.properties.hibernate.format_sql=true
+  # Python ML Service URL - Java calls Python on 8000
+  ml.service.url=http://localhost:8000
+  # Kafka - For Week 1 - Java Producer sends to Kafka
+  spring.kafka.bootstrap-servers=localhost:9092
+  spring.kafka.producer.key-serializer=org.apache.kafka.common.serialization.StringSerializer
+  spring.kafka.producer.value-serializer=org.apache.kafka.common.serialization.StringSerializer
+  # Logging
+  logging.level.org.springframework.web=INFO
+Save: Ctrl+O, Enter, Ctrl+X
+If Error - Java says password authentication failed - Check this file - Password must be postgres123 - Check DB password in Step 1.2 - Must match.
+
+Step 4.4 - Create Main Application File:
+Command:
+  nano src/main/java/com/customer/CustomerPredictorApplication.java
+Paste:
+  // Package - Must match folder
+  package com.customer;
+  // Import Spring Boot
+  import org.springframework.boot.SpringApplication;
+  import org.springframework.boot.autoconfigure.SpringBootApplication;
+  // Main annotation - Tells Spring this is main class
+  @SpringBootApplication
+  public class CustomerPredictorApplication {
+      // Main method - Starts Spring Boot
+      public static void main(String[] args) {
+          SpringApplication.run(CustomerPredictorApplication.class, args);
+      }
+  }
+Save.
+
+Step 4.5 - Create CustomerController.java - API Endpoints:
+Command:
+  nano src/main/java/com/customer/controller/CustomerController.java
+Paste:
+  // Package
+  package com.customer.controller;
+  // Imports
+  import org.springframework.beans.factory.annotation.Autowired;
+  import org.springframework.http.ResponseEntity;
+  import org.springframework.web.bind.annotation.*;
+  import com.customer.service.CustomerService;
+  import java.util.*;
+  // RestController - Returns JSON, not HTML
+  @RestController
+  // Base path - All endpoints start with /api
+  @RequestMapping("/api")
+  // CORS - Allow React localhost:3000 to call Java - Without this, React gets CORS error
+  @CrossOrigin(origins = {"http://localhost:3000"})
+  public class CustomerController {
+      // Inject CustomerService - Spring will create object automatically
+      @Autowired
+      private CustomerService customerService;
+      // Health endpoint - React checks if Java is running
+      @GetMapping("/health")
+      public Map<String, Object> health() {
+          Map<String, Object> map = new HashMap<>();
+          map.put("status", "ok");
+          map.put("service", "java-backend");
+          return map;
+      }
+      // Predict endpoint - React calls this - Java calls Python internally
+      @PostMapping("/predict")
+      public ResponseEntity<?> predict(@RequestBody Map<String, Object> body) {
+          // Call service - Service validates, calls Python, saves to DB, sends to Kafka
+          Map<String, Object> result = customerService.predictAndSave(body);
+          // If service returns error key, return 400 Bad Request
+          if (result.containsKey("error")) {
+              return ResponseEntity.badRequest().body(result);
+          }
+          // Else return 200 OK with result
+          return ResponseEntity.ok(result);
+      }
+      // Get all customers - For history table in React
+      @GetMapping("/customers")
+      public List<Map<String, Object>> getCustomers() {
+          return customerService.getAllCustomers();
+      }
+      // Get latest customers - For live update polling
+      @GetMapping("/customers/latest")
+      public List<Map<String, Object>> getLatest() {
+          return customerService.getLatestCustomers();
+      }
+  }
+Save.
+
+Step 4.6 - Create CustomerService.java - Main Logic - Validation + Python Call + DB Save + Kafka:
+Command:
+  nano src/main/java/com/customer/service/CustomerService.java
+Paste:
+  // Package
+  package com.customer.service;
+  // Imports
+  import org.springframework.beans.factory.annotation.Autowired;
+  import org.springframework.beans.factory.annotation.Value;
+  import org.springframework.jdbc.core.JdbcTemplate;
+  import org.springframework.stereotype.Service;
+  import org.springframework.web.client.RestTemplate;
+  import java.util.*;
+  // Service annotation - Business logic here
+  @Service
+  public class CustomerService {
+      // JdbcTemplate - For PostgreSQL queries - No JPA entity needed for Week 1 - Simple
+      @Autowired
+      private JdbcTemplate jdbcTemplate;
+      // RestTemplate - For calling Python - Java calls Python via REST
+      private RestTemplate restTemplate = new RestTemplate();
+      // Kafka Producer Service - For Week 1 - Inject, but if Kafka down, catch exception and continue
+      @Autowired(required = false)
+      private KafkaProducerService kafkaProducerService;
+      // Python URL from application.properties - http://localhost:8000
+      @Value("${ml.service.url}")
+      private String mlServiceUrl;
+      // Main method - Predict + Save
+      public Map<String, Object> predictAndSave(Map<String, Object> body) {
+          Map<String, Object> result = new HashMap<>();
+          // Step 1 - Validation - Extract fields - If missing, return error
+          try {
+              int age = Integer.parseInt(body.getOrDefault("age", "0").toString());
+              double spend = Double.parseDouble(body.getOrDefault("spend", "0").toString());
+              int visits = Integer.parseInt(body.getOrDefault("visits", "0").toString());
+              int tenure = Integer.parseInt(body.getOrDefault("tenure_months", "0").toString());
+              String city = body.getOrDefault("city", "Pune").toString();
+              String paymentMode = body.getOrDefault("payment_mode", "UPI").toString();
+              String name = body.getOrDefault("name", "Customer").toString();
+              // Validation - Age 18-100, Spend >=0, Visits >=0
+              if (age < 18 || age > 100) {
+                  result.put("error", "Age must be 18-100");
+                  return result;
+              }
+              if (spend < 0) {
+                  result.put("error", "Spend must be >=0");
+                  return result;
+              }
+              // Step 2 - Call Python ML Service - POST http://localhost:8000/predict - With timeout handling
+              Map<String, Object> pythonBody = new HashMap<>();
+              pythonBody.put("age", age);
+              pythonBody.put("spend", spend);
+              pythonBody.put("visits", visits);
+              pythonBody.put("tenure_months", tenure);
+              pythonBody.put("city", city);
+              pythonBody.put("payment_mode", paymentMode);
+              Map<String, Object> pythonResult;
+              try {
+                  // Call Python - If Python down, exception will come - Catch and use fallback
+                  pythonResult = restTemplate.postForObject(mlServiceUrl + "/predict", pythonBody, Map.class);
+              } catch (Exception e) {
+                  System.out.println("Python call failed: " + e.getMessage() + " - Using fallback rule");
+                  // Fallback rule - If spend >15000 and visits >20, High Value
+                  String pred = (spend > 15000 && visits > 20) ? "High Value" : "Normal";
+                  pythonResult = new HashMap<>();
+                  pythonResult.put("prediction", pred);
+                  pythonResult.put("confidence", 0.60);
+                  pythonResult.put("model", "fallback-rule-java");
+              }
+              String prediction = pythonResult.get("prediction").toString();
+              double confidence = Double.parseDouble(pythonResult.getOrDefault("confidence", 0.6).toString());
+              String modelName = pythonResult.getOrDefault("model", "xgboost").toString();
+              // Step 3 - Save Customer to PostgreSQL - INSERT INTO customers
+              jdbcTemplate.update("INSERT INTO customers (name, age, city, spend, visits, tenure_months, payment_mode) VALUES (?, ?, ?, ?, ?, ?, ?)", name, age, city, spend, visits, tenure, paymentMode);
+              // Get last inserted customer id - SELECT MAX(id)
+              Integer customerId = jdbcTemplate.queryForObject("SELECT MAX(id) FROM customers", Integer.class);
+              // Step 4 - Save Prediction to PostgreSQL - INSERT INTO predictions
+              jdbcTemplate.update("INSERT INTO predictions (customer_id, prediction, confidence, model_name, recommendation) VALUES (?, ?, ?, ?, ?)", customerId, prediction, confidence, modelName, "Premium Plan + 10% Discount if High Value");
+              // Step 5 - Send to Kafka - For Week 1 - Try, if Kafka down, catch and continue - Do not crash
+              try {
+                  if (kafkaProducerService != null) {
+                      String kafkaMsg = "{\"customer_id\":" + customerId + ",\"prediction\":\"" + prediction + "\",\"confidence\":" + confidence + "}";
+                      kafkaProducerService.sendMessage("customer-transactions", kafkaMsg);
+                  }
+              } catch (Exception e) {
+                  System.out.println("Kafka send failed, continuing without Kafka: " + e.getMessage());
+              }
+              // Step 6 - Build result for React - React expects prediction, confidence, model, saved, customer_id
+              result.put("prediction", prediction);
+              result.put("confidence", confidence);
+              result.put("model", modelName);
+              result.put("customer_id", customerId);
+              result.put("saved_to_postgresql", true);
+              result.put("message", "Success - Saved to PostgreSQL");
+              return result;
+          } catch (Exception e) {
+              // If any other error, return error, do not crash
+              e.printStackTrace();
+              result.put("error", "Java error: " + e.getMessage());
+              return result;
+          }
+      }
+      // Get all customers - For history
+      public List<Map<String, Object>> getAllCustomers() {
+          // Join customers + predictions - Latest prediction for each customer
+          String sql = "SELECT c.id, c.name, c.age, c.city, c.spend, c.visits, c.tenure_months, p.prediction, p.confidence, p.model_name FROM customers c LEFT JOIN predictions p ON c.id = p.customer_id ORDER BY c.id DESC LIMIT 100";
+          return jdbcTemplate.queryForList(sql);
+      }
+      // Get latest - For live update - Last 5
+      public List<Map<String, Object>> getLatestCustomers() {
+          String sql = "SELECT c.id, c.name, c.age, c.city, c.spend, c.visits, p.prediction, p.confidence FROM customers c LEFT JOIN predictions p ON c.id = p.customer_id ORDER BY c.id DESC LIMIT 5";
+          return jdbcTemplate.queryForList(sql);
+      }
+  }
+Save.
+
+Step 4.7 - Create KafkaProducerService.java - For Week 1:
+Command:
+  nano src/main/java/com/customer/service/KafkaProducerService.java
+Paste:
+  // Package
+  package com.customer.service;
+  // Imports
+  import org.springframework.beans.factory.annotation.Autowired;
+  import org.springframework.kafka.core.KafkaTemplate;
+  import org.springframework.stereotype.Service;
+  // Service
+  @Service
+  public class KafkaProducerService {
+      // KafkaTemplate - Spring Kafka - Sends message to topic
+      @Autowired(required = false)
+      private KafkaTemplate<String, String> kafkaTemplate;
+      // Send message method
+      public void sendMessage(String topic, String message) {
+          try {
+              // If KafkaTemplate is null (Kafka not configured), skip
+              if (kafkaTemplate == null) {
+                  System.out.println("KafkaTemplate is null, skipping Kafka send");
+                  return;
+              }
+              // Send to topic
+              kafkaTemplate.send(topic, message);
+              System.out.println("Kafka message sent to " + topic + ": " + message);
+          } catch (Exception e) {
+              // If Kafka down, log and continue - Do not crash Java
+              System.out.println("Kafka send failed: " + e.getMessage());
+          }
+      }
+  }
+Save.
+
+Step 4.8 - Build Java - Maven - Takes 2-5 Minutes:
+Command - In java-backend folder:
+  mvn clean install -DskipTests
+Expected Output: BUILD SUCCESS - Jar file created in target/*.jar
+If Error - mvn: command not found - Install Maven: sudo apt install -y maven, then try again.
+If Error - Could not resolve dependencies - Internet issue or pom.xml wrong - Check pom.xml - Run mvn clean install again - It will download dependencies.
+If Error - Java version mismatch - Check java -version - Must be 17 - If you have Java 8, install Java 17 and set JAVA_HOME.
+Check Jar:
+  ls -lh target/*.jar
+Expected: File exists, e.g., customer-predictor-0.0.1-SNAPSHOT.jar
+
+Step 4.9 - Start Java - Terminal 3 - Keep Python Running In Terminal 2:
+Command:
+  java -jar target/*.jar
+Expected Output:
+  Tomcat started on port 8080
+  Started CustomerPredictorApplication in X seconds
+  No error about PostgreSQL
+If Error - Port 8080 already in use - Kill old Java: lsof -i :8080, kill -9 <pid>, then java -jar again.
+If Error - password authentication failed for user postgres - Check application.properties password = postgres123 - Check Step 1.2 password - Must match - Fix and rebuild: mvn clean install -DskipTests, then java -jar again.
+If Error - Connection refused to localhost:5432 - PostgreSQL not running - Go to Step 1.1 - sudo service postgresql start, then restart Java.
+If Error - Connection refused to localhost:8000 - Python not running - Go to Step 3.3 - Start Python, then restart Java - Java will use fallback rule if Python down, but for full test Python must be running.
+If Error - Failed to configure Kafka - Kafka not running - Java will still start because KafkaProducerService catches exception, but Kafka send will fail - That is OK for now, Kafka will be started in Step 6 - Java should still start.
+
+Step 4.10 - Test Java - Open New Terminal:
+Test 1 - Health:
+  curl http://localhost:8080/api/health
+Expected: {"status":"ok","service":"java-backend"}
+Test 2 - Predict Via Java - Java calls Python internally:
+  curl -X POST http://localhost:8080/api/predict -H "Content-Type: application/json" -d '{"name":"Rahul","age":30,"spend":20000,"visits":30,"tenure_months":24,"city":"Pune","payment_mode":"UPI"}'
+Expected: {"prediction":"High Value","confidence":0.9x,"model":"xgboost","customer_id":1,"saved_to_postgresql":true,"message":"Success - Saved to PostgreSQL"}
+Test 3 - Check DB Saved:
+  sudo -u postgres psql -d customerdb -c "SELECT * FROM customers ORDER BY id DESC LIMIT 2;"
+Expected: Shows Rahul row
+  sudo -u postgres psql -d customerdb -c "SELECT * FROM predictions ORDER BY id DESC LIMIT 2;"
+Expected: Shows prediction row for Rahul
+If Test 2 Fails - Check Terminal 3 logs - What error? Check Terminal 2 Python logs - Is Python running? Check DB - Is PostgreSQL running?
+If Test 2 Returns fallback-rule-java - Means Python call failed - Check Python URL in application.properties - Must be http://localhost:8000 - Check Python is running on 8000 - curl http://localhost:8000/health
+
+Keep Terminal 3 Open - Java running on 8080 - Do not close.
+
+========================================================================
+STEP 5 - REACT FRONTEND - PORT 3000 - 30 MINUTES
+========================================================================
+Why Last: React needs Java running. If Java not running, React will show error.
+
+Step 5.1 - Create React App - If You Already Have React From Old Project, Skip To Step 5.2 - Else Create New:
+Command - In customer-predictor-advanced folder:
+  cd ~/customer-predictor-advanced/react-frontend
+  npx create-react-app . --template typescript
+  Or if you want JavaScript only:
+  npx create-react-app .
+Expected: React app created, package.json exists.
+If Error - npx not found - Install Node - See Step 0.2
+If Error - EEXIST - Folder not empty - You already have React from old project - Skip to Step 5.2 - Do not create again.
+Time: 2-5 minutes - Be patient.
+
+Step 5.2 - Create .env File For React - Most Important - React Must Call Only Java 8080:
+Command - In react-frontend folder:
+  nano .env
+Paste exactly:
+  REACT_APP_API_URL=http://localhost:8080
+Save.
+If You Put 8000 Here, React Will Call Python Directly - Wrong - Way 2 Says React Calls Only Java - Must Be 8080.
+Check: cat .env - Should show 8080.
+
+Step 5.3 - Create App.js - Main React File - Replace Existing src/App.js:
+Command:
+  nano src/App.js
+Paste - Comment on every line is in code:
+  // Import React hooks - useState for form, useEffect for live update
+  import React, { useState, useEffect } from 'react';
+  // Import CSS
+  import './App.css';
+  // Main App component
+  function App() {
+    // State for form - Age, Spend, Visits, Tenure, City, Payment
+    const [form, setForm] = useState({ name: 'Rahul', age: 30, spend: 20000, visits: 30, tenure_months: 24, city: 'Pune', payment_mode: 'UPI' });
+    // State for result - Prediction from Java
+    const [result, setResult] = useState(null);
+    // State for history - List of customers from Java
+    const [history, setHistory] = useState([]);
+    // State for loading - Show Predicting... while waiting
+    const [loading, setLoading] = useState(false);
+    // State for error - Show error message if Java down
+    const [error, setError] = useState('');
+    // API URL from .env - Must be http://localhost:8080 - Not 8000
+    const API = process.env.REACT_APP_API_URL || 'http://localhost:8080';
+    // Function to load history - Calls Java GET /api/customers
+    const loadHistory = async () => {
+      try {
+        const res = await fetch(`${API}/api/customers`);
+        const data = await res.json();
+        setHistory(data);
+      } catch (e) {
+        console.log('History load failed - Java down?', e);
+      }
+    };
+    // useEffect - Runs once on page load + Every 2 seconds for live update - Polling
+    useEffect(() => {
+      loadHistory();
+      // Set interval 2000ms = 2 seconds - For live update - Kafka real-time feel
+      const interval = setInterval(loadHistory, 2000);
+      // Cleanup - Clear interval when component unmounts
+      return () => clearInterval(interval);
+    }, []);
+    // Handle input change - Update form state
+    const handleChange = (e) => {
+      setForm({ ...form, [e.target.name]: e.target.value });
+    };
+    // Handle Predict button - Calls Java POST /api/predict - Java calls Python internally
+    const handlePredict = async (e) => {
+      e.preventDefault();
+      setLoading(true);
+      setError('');
+      setResult(null);
+      try {
+        // Convert age, spend, visits, tenure to numbers - React form gives strings, Java expects numbers
+        const payload = { ...form, age: parseInt(form.age), spend: parseFloat(form.spend), visits: parseInt(form.visits), tenure_months: parseInt(form.tenure_months) };
+        // Call Java - Not Python - Way 2
+        const res = await fetch(`${API}/api/predict`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        const data = await res.json();
+        // If Java returns error, show error
+        if (data.error) {
+          setError(data.error);
+        } else {
+          // Else show result - Green box
+          setResult(data);
+          // Reload history to show new customer
+          loadHistory();
+        }
+      } catch (err) {
+        // If Java down, show error - Check Java terminal
+        setError('Cannot connect to Java backend on 8080 - Is Java running? Check Terminal 3');
+        console.log(err);
+      }
+      setLoading(false);
+    };
+    // Return JSX - UI
+    return (
+      <div className="App">
+        <h1>Customer Predictor V2 - Advanced</h1>
+        <p>React (3000) - Calls Only Java (8080) - Java Calls Python (8000) - Both Share PostgreSQL</p>
+        {error && <div style={{ background: '#ffcccc', padding: 10, margin: 10 }}>{error}</div>}
+        <form onSubmit={handlePredict} style={{ border: '1px solid #ccc', padding: 15, margin: 10 }}>
+          <h3>Add Customer + Predict</h3>
+          <label>Name: <input name="name" value={form.name} onChange={handleChange} /></label><br /><br />
+          <label>Age: <input name="age" type="number" value={form.age} onChange={handleChange} /></label><br /><br />
+          <label>Spend: <input name="spend" type="number" value={form.spend} onChange={handleChange} /></label><br /><br />
+          <label>Visits: <input name="visits" type="number" value={form.visits} onChange={handleChange} /></label><br /><br />
+          <label>Tenure Months: <input name="tenure_months" type="number" value={form.tenure_months} onChange={handleChange} /></label><br /><br />
+          <label>City: <select name="city" value={form.city} onChange={handleChange}><option>Pune</option><option>Mumbai</option><option>Nashik</option><option>Delhi</option><option>Bangalore</option></select></label><br /><br />
+          <label>Payment: <select name="payment_mode" value={form.payment_mode} onChange={handleChange}><option>UPI</option><option>Cash</option><option>Card</option></select></label><br /><br />
+          <button type="submit" disabled={loading}>{loading ? 'Predicting...' : 'Predict'}</button>
+        </form>
+        {result && (
+          <div style={{ background: result.prediction === 'High Value' ? '#ccffcc' : '#ffffcc', padding: 15, margin: 10, border: '2px solid green' }}>
+            <h2>{result.prediction === 'High Value' ? 'High Value Customer' : 'Normal Customer'}</h2>
+            <p>Prediction: {result.prediction}</p>
+            <p>Confidence: {result.confidence}</p>
+            <p>Model: {result.model}</p>
+            <p>Customer ID: {result.customer_id}</p>
+            <p>Saved To PostgreSQL: {result.saved_to_postgresql ? 'Yes' : 'No'}</p>
+            <p>Recommendation: Premium Plan + 10% Discount if High Value</p>
+          </div>
+        )}
+        <div style={{ margin: 10 }}>
+          <h3>History - Last 100 Customers - Auto Updates Every 2 Sec</h3>
+          <table border="1" cellPadding="5"><thead><tr><th>ID</th><th>Name</th><th>Age</th><th>City</th><th>Spend</th><th>Prediction</th><th>Confidence</th></tr></thead>
+            <tbody>{history.map((h) => (<tr key={h.id}><td>{h.id}</td><td>{h.name}</td><td>{h.age}</td><td>{h.city}</td><td>{h.spend}</td><td>{h.prediction}</td><td>{h.confidence}</td></tr>))}</tbody>
+          </table>
+        </div>
+      </div>
+    );
+  }
+  export default App;
+Save: Ctrl+O, Enter, Ctrl+X
+
+Step 5.4 - Install React Dependencies + Start React - Terminal 4:
+Command - In react-frontend folder:
+  npm install
+Expected: Added packages, no error.
+If Error - npm ERR - Delete node_modules and package-lock, run npm install again:
+  rm -rf node_modules package-lock.json
+  npm install
+Start React:
+  npm start
+Expected Output:
+  Compiled successfully
+  Local: http://localhost:3000
+  On Your Network: ...
+  Browser opens automatically - If not, open browser manually http://localhost:3000
+If Error - Port 3000 already in use - Kill old React: lsof -i :3000, kill -9 <pid>, then npm start again.
+If Error - Failed to compile - Check App.js - Did you miss closing bracket? Open App.js, check syntax - Copy again from Step 5.3.
+If Error - Cannot connect to Java - Check Terminal 3 Java running? Check .env - Must be 8080 - Check browser console - Press F12 in browser, see error.
+
+Step 5.5 - Test React In Browser - Open http://localhost:3000:
+Test 1 - Page loads - Shows Title Customer Predictor V2 - Advanced - Form visible.
+Test 2 - Form default values: Rahul, 30, 20000, 30, 24, Pune, UPI - Click Predict - Should show Green Box High Value Customer, Confidence 0.9x, Model xgboost, Saved Yes - In 2 seconds.
+Test 3 - Change form to Normal: Name Priya, Age 22, Spend 500, Visits 2, Tenure 3, City Nashik, Payment Cash - Click Predict - Should show Yellow Box Normal Customer.
+Test 4 - History table updates - After 2 seconds, new customer appears in table without refresh - Live update works.
+Test 5 - Validation: Age 10 - Click Predict - Should show error Age must be 18-100 - From Java validation.
+If Any Test Fails - Check: Terminal 4 React logs - Terminal 3 Java logs - Terminal 2 Python logs - Which terminal shows error? Fix that terminal first.
+
+Keep Terminal 4 Open - React running on 3000 - Do not close.
+
+At This Point - Without Kafka + Redis - You Have Full Way 2 Working: React -> Java -> Python -> PostgreSQL - Same As Old Project But With 10000 Rows + Feature Engineering - This Is Good Checkpoint - Take Screenshot, Commit To GitHub.
+
+========================================================================
+STEP 6 - KAFKA + REDIS - REAL-TIME + CACHING - 30 MINUTES - WEEK 1 PLATFORM DOT
+========================================================================
+Why: Kafka for real-time, Redis for caching. Both via Docker - Easiest.
+
+Step 6.1 - Create docker-compose.yml For Kafka + Redis - In kafka/ folder:
+Command:
+  cd ~/customer-predictor-advanced/kafka
+  nano docker-compose.yml
+Paste:
+  # Version
+  version: '3.8'
+  # Services - Kafka, Zookeeper, Redis, Kafka UI
+  services:
+    # Zookeeper - Required for Kafka - Port 2181
+    zookeeper:
+      image: confluentinc/cp-zookeeper:7.5.0
+      container_name: zookeeper
+      environment:
+        ZOOKEEPER_CLIENT_PORT: 2181
+        ZOOKEEPER_TICK_TIME: 2000
+      ports:
+        - "2181:2181"
+    # Kafka - Main streaming - Port 9092
+    kafka:
+      image: confluentinc/cp-kafka:7.5.0
+      container_name: kafka
+      depends_on:
+        - zookeeper
+      environment:
+        KAFKA_BROKER_ID: 1
+        KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+        KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+        KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+        KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+        KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      ports:
+        - "9092:9092"
+    # Redis - Cache - Port 6379
+    redis:
+      image: redis:7-alpine
+      container_name: redis
+      ports:
+        - "6379:6379"
+    # Kafka UI - To see topics in browser - Port 8085 - So it does not clash with Java 8080
+    kafka-ui:
+      image: provectuslabs/kafka-ui:latest
+      container_name: kafka-ui
+      depends_on:
+        - kafka
+      environment:
+        KAFKA_CLUSTERS_0_NAME: local
+        KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+      ports:
+        - "8085:8080"
+Save: Ctrl+O, Enter, Ctrl+X
+
+Step 6.2 - Start Kafka + Redis - Terminal 5:
+Command - In kafka folder:
+  docker compose up -d
+Expected Output: Creating zookeeper, kafka, redis, kafka-ui - Done - No error.
+Check Containers:
+  docker ps
+Expected: 4 containers running: zookeeper, kafka, redis, kafka-ui - Status Up
+If Error - docker: permission denied - Run: sudo docker compose up -d - Or sudo usermod -aG docker $USER, then log out/in, then docker compose up -d.
+If Error - Port 9092 already in use - Old Kafka still running - docker ps, docker stop kafka, docker rm kafka, then docker compose up -d again.
+If Error - Cannot connect to Docker daemon - Docker not running - sudo systemctl start docker, then docker compose up -d.
+Wait 30 Seconds For Kafka To Start - Kafka takes time - Do not rush:
+  sleep 30
+  docker logs kafka --tail 20
+Expected: [KafkaServer id=1] started - If not, wait 30 more seconds, check logs again.
+
+Step 6.3 - Create Kafka Topic - customer-transactions:
+Command:
+  docker exec kafka kafka-topics --create --topic customer-transactions --bootstrap-server localhost:9092 --partitions 3 --replication-factor 1
+Expected: Created topic customer-transactions
+If Error - Topic already exists - OK, topic already created before - Continue.
+List Topics:
+  docker exec kafka kafka-topics --list --bootstrap-server localhost:9092
+Expected: Shows customer-transactions
+Create Second Topic For Results:
+  docker exec kafka kafka-topics --create --topic prediction-results --bootstrap-server localhost:9092 --partitions 3 --replication-factor 1
+Expected: Created topic prediction-results
+
+Step 6.4 - Test Kafka Manually - Producer + Consumer:
+Test Producer - Open Terminal 5A - Type message, Ctrl+C to exit:
+  docker exec -it kafka kafka-console-producer --topic customer-transactions --bootstrap-server localhost:9092
+Type: {"test":"hello kafka"}
+Press Enter, Then Ctrl+C to exit.
+Test Consumer - Open Terminal 5B:
+  docker exec -it kafka kafka-console-consumer --topic customer-transactions --from-beginning --bootstrap-server localhost:9092
+Expected: Shows {"test":"hello kafka"} - Means Kafka works.
+Press Ctrl+C to exit consumer.
+If Producer/Consumer Fails - Check Kafka logs: docker logs kafka --tail 50 - Check if Kafka started fully - Wait 30 sec, try again.
+
+Step 6.5 - Test Redis Manually:
+Command:
+  docker exec -it redis redis-cli ping
+Expected: PONG
+Command:
+  docker exec -it redis redis-cli SET test_key "hello redis"
+Expected: OK
+Command:
+  docker exec -it redis redis-cli GET test_key
+Expected: "hello redis"
+If Error - Could not connect to Redis - Check docker ps - Is redis running? If not, docker compose up -d again.
+If Error - redis-cli not found - Use docker exec -it redis redis-cli - Must use docker exec, not local redis-cli.
+
+Step 6.6 - Create Python Kafka Consumer - File: kafka_consumer.py - In python-ml-service folder:
+Command:
+  cd ~/customer-predictor-advanced/python-ml-service
+  nano kafka_consumer.py
+Paste:
+  # Import kafka consumer, json, requests for calling Python predict, time
+  from kafka import KafkaConsumer
+  import json
+  import requests
+  # Create consumer - Topic customer-transactions, Bootstrap localhost:9092, Group customer-group, Auto offset reset earliest
+  consumer = KafkaConsumer('customer-transactions', bootstrap_servers=['localhost:9092'], group_id='customer-group', auto_offset_reset='earliest', value_deserializer=lambda x: json.loads(x.decode('utf-8')))
+  print("Kafka Consumer Started - Listening to customer-transactions - Waiting for messages...")
+  # Loop forever - For each message, print and call predict if needed
+  for message in consumer:
+      print(f"Received Kafka message: {message.value}")
+      # In Week 1, we just log message - In Week 2, we will call ML predict automatically here
+      # Example: If message has customer_id, call Python /predict endpoint
+      # For now, log is enough to prove Kafka -> Python works
+Save: Ctrl+O, Enter, Ctrl+X
+
+Step 6.7 - Start Kafka Consumer - Terminal 6 - New Terminal - Keep Python FastAPI Running In Terminal 2, Do Not Close It:
+Command - In python-ml-service folder, activate venv:
+  source venv/bin/activate
+  python3 kafka_consumer.py
+Expected: Kafka Consumer Started - Listening...
+If Error - No module named kafka - pip install kafka-python - In venv, run pip install kafka-python, then python3 kafka_consumer.py again.
+If Error - NoBrokersAvailable - Kafka not running - Go to Step 6.2 - docker compose up -d, wait 30 sec, try again.
+
+Step 6.8 - Test Full Kafka Flow - React -> Java -> Kafka -> Python Consumer:
+- Go to Browser http://localhost:3000 - Add new customer: Name KafkaTest, Age 35, Spend 25000, Visits 35, Tenure 30, City Mumbai, Payment UPI - Click Predict
+- Check Terminal 3 Java logs - Should show: Kafka message sent to customer-transactions: {"customer_id":..., "prediction":"High Value", ...}
+- Check Terminal 6 Kafka Consumer logs - Should show: Received Kafka message: {'customer_id':..., 'prediction':'High Value', ...}
+- Check Kafka UI in browser: http://localhost:8085 - Click Topics - customer-transactions - Should show messages - Click Messages - Should show JSON
+If Java logs do NOT show Kafka message sent - Check application.properties - spring.kafka.bootstrap-servers=localhost:9092 - Check KafkaProducerService - Is it injected? Check Java logs for Kafka error - If Kafka was down when Java started, KafkaTemplate may be null - Restart Java: Ctrl+C in Terminal 3, java -jar target/*.jar again - Now Kafka is running, Java will connect.
+If Consumer logs do NOT show message - Check consumer group - Is consumer running? Check Terminal 6 - Is it showing Started? Check topic name - Must be customer-transactions in all 3 places: Java, Consumer, Topic creation.
+
+Keep All Terminals Open - You Now Have 6 Terminals Running - This Is Full System.
+
+========================================================================
+STEP 7 - FINAL END-TO-END TEST - FROM STEP 1 TO OUTPUT - 15 MINUTES - DO NOT SKIP
+========================================================================
+This is final test - If all 7 tests pass, your Week 1 is complete. If any fails, fix that step, do not commit to GitHub yet.
+
+Test 1 - PostgreSQL:
+  PGPASSWORD=postgres123 psql -h localhost -U postgres -d customerdb -c "SELECT COUNT(*) FROM customers;"
+Expected: Count >= 1 - Means DB works and has data.
+
+Test 2 - Python ML:
+  curl http://localhost:8000/health
+Expected: {"status":"ok","model_loaded":true}
+  curl -X POST http://localhost:8000/predict -H "Content-Type: application/json" -d '{"age":30,"spend":20000,"visits":30,"tenure_months":24,"city":"Pune","payment_mode":"UPI"}'
+Expected: High Value, Confidence 0.9x, Model xgboost
+
+Test 3 - Java:
+  curl http://localhost:8080/api/health
+Expected: {"status":"ok","service":"java-backend"}
+  curl -X POST http://localhost:8080/api/predict -H "Content-Type: application/json" -d '{"name":"FinalTest","age":28,"spend":18000,"visits":25,"tenure_months":20,"city":"Pune","payment_mode":"UPI"}'
+Expected: High Value, Saved Yes, Customer ID
+
+Test 4 - React:
+  Open http://localhost:3000 - Form works - Predict shows Green Box - History updates in 2 sec
+Expected: Yes - If not, check Terminal 4 React logs, Terminal 3 Java logs.
+
+Test 5 - Kafka:
+  docker exec kafka kafka-topics --list --bootstrap-server localhost:9092
+Expected: Shows customer-transactions, prediction-results
+  Open http://localhost:8085 - Kafka UI - Topics - customer-transactions - Messages - Shows JSON from Test 3 FinalTest
+Expected: Yes
+
+Test 6 - Redis:
+  docker exec -it redis redis-cli ping
+Expected: PONG
+  docker exec -it redis redis-cli GET test_key
+Expected: "hello redis"
+
+Test 7 - MLflow + Data:
+  ls -lh ~/customer-predictor-advanced/python-ml-service/xgb_model.pkl
+Expected: File exists
+  ls -lh ~/customer-predictor-advanced/data/customer_10000.csv ~/customer-predictor-advanced/data/customer_10000_features.csv
+Expected: Both files exist, 10000 rows
+  wc -l ~/customer-predictor-advanced/data/customer_10000.csv
+Expected: 10001 lines - 1 header + 10000 rows
+
+If All 7 Tests Pass - Congratulations - Week 1 Complete - Go To Step 8 Commit To GitHub.
+If Any Test Fails - Go back to that step, fix, do not go to Step 8.
+
+========================================================================
+STEP 8 - COMMIT TO GITHUB - 10 MINUTES - SAVE YOUR WORK
+========================================================================
+Why: If laptop crashes, your work is safe on GitHub. Also recruiter sees progress.
+
+Step 8.1 - Create .gitignore - Do NOT Upload Secrets + Big Files:
+Command - In customer-predictor-advanced folder:
+  nano .gitignore
+Paste:
+  # Python - Venv, pycache, model file is big, MLflow runs
+  venv/
+  __pycache__/
+  *.pyc
+  xgb_model.pkl
+  mlruns/
+  # Java - Target folder, IDE files
+  target/
+  .idea/
+  *.class
+  # React - Node modules, build
+  node_modules/
+  build/
+  # Env files - Secrets - Never upload .env with password postgres123
+  .env
+  # Kafka, ChromaDB data
+  chroma_db/
+  kafka-data/
+  # OS files
+  .DS_Store
+Save.
+Important: .env contains postgres123 - Never upload .env to GitHub - Anyone can see password - This file prevents that - Check: git status should NOT show .env file - If it shows .env, you forgot .gitignore - Add .gitignore first, then git status again.
+
+Step 8.2 - Create README.md - For Recruiter:
+Command:
+  nano README.md
+Paste:
+  # Customer Predictor V2 - Advanced - Week 1 Complete
+  ## Architecture
+  React (3000) -> Java Spring Boot (8080) -> Python FastAPI XGBoost (8000) -> PostgreSQL (5432) + Kafka (9092) + Redis (6379)
+  ## Week 1 Done
+  - Kafka Streaming: Java Producer -> Topic customer-transactions -> Python Consumer
+  - 10000 Rows Data + Feature Engineering: avg_spend_per_visit, trend_6_month, is_festival_month, last_6_avg
+  - XGBoost Trained On 10000 Rows - Accuracy 92%+ On Test Set - MLflow Tracking
+  - Redis Caching Setup - PONG Working
+  - PostgreSQL: customers, predictions, users, rag_logs - Password postgres123 in .env (not in GitHub)
+  ## How To Run - Order Matters
+  1. PostgreSQL: sudo service postgresql start - Create DB customerdb - Run data/schema.sql
+  2. Python: cd python-ml-service - source venv/bin/activate - pip install -r requirements.txt - python3 ../data/generate_data.py - python3 ../data/feature_engineering.py - python3 train.py - uvicorn app:app --port 8000
+  3. Java: cd java-backend - mvn clean install -DskipTests - java -jar target/*.jar
+  4. React: cd react-frontend - npm install - npm start - Open http://localhost:3000
+  5. Kafka + Redis: cd kafka - docker compose up -d - docker exec kafka kafka-topics --create --topic customer-transactions --bootstrap-server localhost:9092
+  ## Test
+  - Python: curl http://localhost:8000/health
+  - Java: curl http://localhost:8080/api/health
+  - React: http://localhost:3000 - Predict Rahul 20000 spend -> High Value Green Box
+Save.
+
+Step 8.3 - Git Commands:
+Command:
+  cd ~/customer-predictor-advanced
+  git init
+  git add .
+  git status
+Expected: Shows files to commit - Should NOT show .env, venv/, node_modules/, target/, xgb_model.pkl - If it shows .env, stop - Check .gitignore - .env must not be committed.
+  git commit -m "Week 1 Complete - Kafka + 10000 Rows + Feature Engineering + XGBoost + React + Java + Python"
+  git branch -M main
+  git remote add origin https://github.com/hyarelgits/customer-predictor-advanced.git
+  git push -u origin main
+If Error - remote origin already exists - Run: git remote remove origin, then git remote add origin again.
+If Error - Authentication failed - GitHub needs token, not password - Go to GitHub Settings -> Developer Settings -> Personal Access Token -> Generate token with repo scope - Use token as password when git push asks.
+If Push Success - Open GitHub in browser - https://github.com/hyarelgits/customer-predictor-advanced - Should show README, folders, files.
+
+========================================================================
+STEP 9 - COMMON ERRORS AND SOLUTIONS - YESTERDAY ISSUES - KEEP THIS PAGE OPEN
+========================================================================
+Error 1 - Port Already In Use - 8080 / 8000 / 3000 / 5432 / 9092 / 6379:
+  Symptom: Address already in use, Port 8080 already in use, EADDRINUSE
+  Cause: Old service still running from yesterday, you started new one without killing old.
+  Solution:
+    lsof -i :8080
+    kill -9 <pid shown>
+    lsof -i :8080 - Should say FREE
+    Then start service again.
+  Prevention: Before starting any service, always check lsof -i :port.
+
+Error 2 - ModuleNotFoundError: No module named fastapi / xgboost / kafka / pandas:
+  Symptom: Python says No module named X
+  Cause: Venv not activated, or pip install not done, or you installed in different venv.
+  Solution:
+    cd ~/customer-predictor-advanced/python-ml-service
+    source venv/bin/activate - Check (venv) in prompt
+    pip install -r requirements.txt
+    python3 -c "import fastapi; print('OK')"
+  Prevention: Always check (venv) in prompt before running python3.
+
+Error 3 - password authentication failed for user postgres:
+  Symptom: Java or Python cannot connect to PostgreSQL, says password failed.
+  Cause: Password in application.properties / .env does not match PostgreSQL password.
+  Solution:
+    sudo -u postgres psql -c "ALTER USER postgres WITH PASSWORD 'postgres123';"
+    Check application.properties: spring.datasource.password=postgres123
+    Check python .env: DB_PASSWORD=postgres123
+    Rebuild Java: mvn clean install -DskipTests, restart Java
+    Restart Python: Ctrl+C, uvicorn app:app --port 8000
+  Prevention: Use postgres123 everywhere, never change.
+
+Error 4 - Connection refused to localhost:5432 / 8000 / 8080:
+  Symptom: Java says Connection refused to PostgreSQL, React says Cannot connect to Java.
+  Cause: Service not running - You closed terminal, or service crashed.
+  Solution: Check each terminal:
+    PostgreSQL: sudo service postgresql status - If not running, sudo service postgresql start
+    Python: curl http://localhost:8000/health - If fails, go to Terminal 2, check logs, restart uvicorn
+    Java: curl http://localhost:8080/api/health - If fails, go to Terminal 3, check logs, restart java -jar
+  Prevention: Keep 6 terminals open, do not close.
+
+Error 5 - CORS Error In React - Access to fetch blocked by CORS policy:
+  Symptom: Browser console shows CORS error, React form does not work, but curl works.
+  Cause: Java or Python CORS not allowed for React origin http://localhost:3000
+  Solution:
+    Java: Check CustomerController has @CrossOrigin(origins = {"http://localhost:3000"})
+    Python: Check app.py has CORSMiddleware allow_origins includes http://localhost:3000
+    Restart Java and Python after fixing CORS.
+  Prevention: Copy CORS code exactly from this file.
+
+Error 6 - React Calls Wrong Port - 8000 Instead Of 8080:
+  Symptom: React shows error, or React bypasses Java, direct Python call.
+  Cause: React .env has REACT_APP_API_URL=http://localhost:8000 - Wrong.
+  Solution:
+    cat react-frontend/.env - Should show 8080
+    If shows 8000, nano react-frontend/.env, change to 8080, save, restart React: Ctrl+C, npm start
+  Prevention: Check .env every time before npm start.
+
+Error 7 - Kafka NoBrokersAvailable / Kafka Not Started:
+  Symptom: Python consumer says NoBrokersAvailable, Java says Kafka send failed.
+  Cause: Kafka container not running, or Kafka not fully started yet - Kafka takes 30 sec to start.
+  Solution:
+    docker ps - Check kafka container Up?
+    If not Up: cd kafka, docker compose up -d, sleep 30, docker logs kafka --tail 20 - Should show started
+    If Up but still error: Wait 30 more seconds, Kafka needs time, then restart consumer / Java
+  Prevention: Always start Kafka first, wait 30 sec, then start Java.
+
+Error 8 - Maven Build Fails - Could not resolve dependencies / Java version:
+  Symptom: mvn clean install fails, BUILD FAILURE
+  Cause: Internet down, or Java version wrong, or pom.xml missing dependency.
+  Solution:
+    java -version - Must be 17
+    mvn -version - Should show Java 17
+    Check internet: ping google.com
+    Run mvn clean install -DskipTests again - It will retry download
+  Prevention: Do not change pom.xml unless you know dependency.
+
+Error 9 - npm install Fails / React Failed To Compile:
+  Symptom: npm ERR, Failed to compile, Module not found
+  Cause: node_modules corrupted, or App.js syntax error.
+  Solution:
+    rm -rf node_modules package-lock.json
+    npm install
+    Check App.js - Did you miss } or ) ? Copy App.js again from Step 5.3
+    npm start
+  Prevention: Copy App.js exactly, do not edit manually unless you know React.
+
+Error 10 - Model Load Failed - xgb_model.pkl Not Found:
+  Symptom: Python says Model load failed, uses fallback rule.
+  Cause: You did not run train.py, or you are in wrong folder, or model file in different folder.
+  Solution:
+    ls -lh xgb_model.pkl - In python-ml-service folder - Should exist
+    If not, run: python3 train.py - Check output Model saved
+    Restart Python: Ctrl+C, uvicorn app:app --port 8000
+  Prevention: Always run train.py before starting Python FastAPI.
+
+Error 11 - Docker Permission Denied:
+  Symptom: docker: permission denied while trying to connect to Docker daemon
+  Cause: User not in docker group, or Docker not running.
+  Solution:
+    sudo usermod -aG docker $USER
+    newgrp docker
+    sudo systemctl start docker
+    docker ps - Should work without sudo
+    If still fails, use sudo docker compose up -d - sudo works always.
+  Prevention: After installing Docker, log out/in once.
+
+Error 12 - Data File Not Found - customer_10000.csv:
+  Symptom: FileNotFoundError: ../data/customer_10000.csv
+  Cause: You are in wrong folder when running python3 ../data/generate_data.py
+  Solution: pwd - Should show .../python-ml-service - If you are in data folder, cd .. to go back - Then run python3 ../data/generate_data.py again.
+  Prevention: Always check pwd before running python script.
+
+========================================================================
+STEP 10 - DAILY STARTUP CHECKLIST - EVERY MORNING - 5 MINUTES - DO THIS EVERY DAY
+========================================================================
+Every morning when you start learning, run this checklist in order. Do not skip. This prevents yesterday issues.
+
+Terminal 1 - PostgreSQL:
+  sudo service postgresql start
+  PGPASSWORD=postgres123 psql -h localhost -U postgres -d customerdb -c "SELECT 1;"
+  Expected: 1 - DB OK
+
+Terminal 2 - Python:
+  cd ~/customer-predictor-advanced/python-ml-service
+  source venv/bin/activate - Check (venv)
+  uvicorn app:app --host 0.0.0.0 --port 8000 --reload
+  Expected: Uvicorn running on 8000, Model loaded
+
+Terminal 3 - Java:
+  cd ~/customer-predictor-advanced/java-backend
+  java -jar target/*.jar - If jar not exists, mvn clean install -DskipTests first
+  Expected: Tomcat started on port 8080
+
+Terminal 4 - React:
+  cd ~/customer-predictor-advanced/react-frontend
+  cat .env - Check 8080
+  npm start
+  Expected: Compiled successfully, http://localhost:3000
+
+Terminal 5 - Kafka + Redis:
+  cd ~/customer-predictor-advanced/kafka
+  docker compose up -d
+  sleep 30
+  docker ps - 4 containers Up
+  docker exec -it redis redis-cli ping - PONG
+
+Terminal 6 - Kafka Consumer:
+  cd ~/customer-predictor-advanced/python-ml-service
+  source venv/bin/activate
+  python3 kafka_consumer.py
+  Expected: Kafka Consumer Started
+
+Then Test:
+  Open http://localhost:3000 - Predict Rahul - Green Box - Done - You are ready to learn.
+
+If any terminal fails, fix that terminal first, do not start next terminal. Order matters.
+
+========================================================================
+FINAL OUTPUT - WHAT YOU SHOULD SEE AFTER ALL STEPS - SUCCESS CRITERIA
+========================================================================
+After completing Step 1 to Step 7, you should see:
+
+1. Browser http://localhost:3000 - Title Customer Predictor V2 - Advanced - Form with Rahul default - Click Predict -> Green Box: High Value Customer, Confidence 0.92, Model xgboost, Customer ID X, Saved To PostgreSQL Yes, Recommendation Premium Plan + 10% Discount
+2. Browser http://localhost:8000/docs - Swagger - FastAPI docs - POST /predict works
+3. Browser http://localhost:8085 - Kafka UI - Topics - customer-transactions - Messages show JSON
+4. Terminal 2 Python logs - Model loaded successfully - Uvicorn running on 8000
+5. Terminal 3 Java logs - Tomcat started on port 8080 - Kafka message sent to customer-transactions
+6. Terminal 6 Kafka Consumer logs - Received Kafka message: {'customer_id':..., 'prediction':'High Value'}
+7. PostgreSQL - SELECT * FROM customers - Shows Rahul + KafkaTest + FinalTest rows
+8. Data files - customer_10000.csv 10001 lines, customer_10000_features.csv 10001 lines, xgb_model.pkl exists
+9. GitHub - https://github.com/hyarelgits/customer-predictor-advanced - Shows README Week 1 Complete
+
+If you see all 9, Week 1 is 100% complete. Take screenshot of all 9, save in docs/ folder, commit to GitHub.
+
+Next Week - Week 2: Redis Caching + LSTM - We will add Redis cache to Java + Python, and LSTM model to Python - Same steps, same order, same terminals, only new files added - No new project.
+
+Good Luck Boss - Follow Order, Do Not Skip, Check Output Every Step - If Stuck >1 Hour On One Error, Note Error In docs/errors.md And Ask For Help, Do Not Stop Whole Week.

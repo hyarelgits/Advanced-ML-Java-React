@@ -1,0 +1,1064 @@
+CUSTOMER PREDICTOR V2 - EVERY LINE COMMENTED - DEEPEST EXPLANATION
+Project: Customer Predictor V2 - Real-Time Advanced ML + Platform
+Rule: Every Command Has A Comment Above It. Every Python Line Has A Comment Above It.
+How To Read This File: 
+- Line starting with # COMMENT: is explanation in simple English
+- Next line is actual command or code
+- Read COMMENT first, then read command/code. You will understand why we do it.
+- If you skip a line, COMMENT tells what will break.
+
+========================================================================
+PART 0 - WHAT IS THIS PROJECT IN ONE PARAGRAPH - KID WAY
+========================================================================
+# COMMENT: This project is a smart shop assistant.
+# COMMENT: Imagine you have a shop with 10000 customers. You cannot remember all.
+# COMMENT: This project remembers all, watches their buying, and tells you:
+# COMMENT: Who is High Value, who will leave, who is fraud, what offer to give.
+# COMMENT: It does this automatically in 2 seconds when new transaction comes, no click needed.
+
+========================================================================
+PART 1 - COMMANDS WITH EVERY LINE COMMENT - STEP BY STEP
+========================================================================
+# ----------------------------------------------------------------------
+# SECTION 1.1 - CHECK YOUR MACHINE - PREREQUISITES
+# ----------------------------------------------------------------------
+
+# COMMENT: Command to check Java version.
+# COMMENT: Why: Java is needed for Java backend. Without Java, Java code will not run.
+# COMMENT: What it does: It asks computer - Which Java version do you have?
+# COMMENT: Expected: openjdk 17 or 21. If you see 8 or 11, it is old, need to install 17.
+# COMMENT: If you skip: You will later get error - Java version mismatch, build fails.
+# COMMAND:
+java -version
+
+# COMMENT: Command to check Python version.
+# COMMENT: Why: Python is needed for ML brain. Without Python, ML will not run.
+# COMMENT: What it does: Asks computer - Which Python do you have?
+# COMMENT: Expected: Python 3.10 or 3.11 or 3.12.
+# COMMENT: If you skip: You may use Python 2, then pip install will fail.
+# COMMAND:
+python3 --version
+
+# COMMENT: Command to check Node version.
+# COMMENT: Why: Node is needed for React frontend. React runs on Node.
+# COMMENT: What it does: Asks computer - Which Node do you have?
+# COMMENT: Expected: v18 or v20.
+# COMMENT: If you skip: React npm start will fail with Node not found.
+# COMMAND:
+node --version
+
+# COMMENT: Command to check PostgreSQL version.
+# COMMENT: Why: PostgreSQL is database. Without DB, Java and Python cannot save data.
+# COMMENT: What it does: Asks computer - Which PostgreSQL client do you have?
+# COMMENT: Expected: psql 14 or 15 or 16.
+# COMMENT: If you skip: Later Java will say Connection refused to 5432.
+# COMMAND:
+psql --version
+
+# COMMENT: Command to check Docker version.
+# COMMENT: Why: Docker is needed for Kafka + Redis easy install. Without Docker, Kafka install is very hard manual.
+# COMMENT: What it does: Asks computer - Do you have Docker?
+# COMMENT: Expected: Docker version 24 or 25.
+# COMMENT: If you skip: Kafka setup will fail, you will be stuck.
+# COMMAND:
+docker --version
+
+# COMMENT: Command to check Git version.
+# COMMENT: Why: Git is needed to push code to GitHub. Without Git, you cannot save to GitHub.
+# COMMENT: What it does: Asks computer - Do you have Git?
+# COMMENT: Expected: git version 2.x
+# COMMAND:
+git --version
+
+# COMMENT: Command to update Ubuntu package list.
+# COMMENT: Why: Before installing anything, Ubuntu must know latest packages. Like refreshing Play Store before installing app.
+# COMMENT: What it does: It downloads list of latest software from Ubuntu server. It does NOT install anything yet.
+# COMMENT: If you skip: apt install may say package not found, because list is old.
+# COMMAND:
+sudo apt update
+
+# COMMENT: Command to install Java 17.
+# COMMENT: Why: Java 17 is required for Spring Boot 3. Spring Boot 3 does NOT work on Java 8 or 11.
+# COMMENT: What it does: It downloads Java 17 JDK (Java Development Kit) - JDK has compiler + runner. JRE only has runner, not enough.
+# COMMENT: -y means Yes, do not ask Are you sure? Automatically say Yes.
+# COMMAND:
+sudo apt install -y openjdk-17-jdk
+
+# COMMENT: Command to install Python + Pip + Venv.
+# COMMENT: Why: python3 = Python language. pip3 = Tool to install Python libraries like fastapi, xgboost. venv = Tool to create isolated Python environment so libraries of one project do not clash with other project.
+# COMMENT: What it does: Installs all three together.
+# COMMENT: If you skip venv: You will get ModuleNotFoundError later because libraries installed globally get mixed.
+# COMMAND:
+sudo apt install -y python3 python3-pip python3-venv
+
+# COMMENT: Command to install PostgreSQL + Contrib.
+# COMMENT: Why: postgresql = Database server. postgresql-contrib = Extra tools for PostgreSQL like extra functions.
+# COMMENT: What it does: Installs database server on your laptop. After this, your laptop becomes a database server.
+# COMMAND:
+sudo apt install -y postgresql postgresql-contrib
+
+# COMMENT: Command to start PostgreSQL service.
+# COMMENT: Why: Installing is not enough, you must start it. Like installing fan is not enough, you must switch ON.
+# COMMENT: What it does: It starts PostgreSQL server in background. Now it listens on port 5432.
+# COMMENT: If you skip: Java will say Connection refused to localhost:5432 because DB is OFF.
+# COMMAND:
+sudo service postgresql start
+
+# COMMENT: Command to check PostgreSQL status.
+# COMMENT: Why: To confirm DB is really running, not just installed.
+# COMMENT: What it does: Asks Ubuntu - Is PostgreSQL running?
+# COMMENT: Expected: postgresql is running.
+# COMMAND:
+sudo service postgresql status
+
+# COMMENT: Command to install Docker.
+# COMMENT: Why: Docker lets us run Kafka + Redis in containers without manual install. Container = Box with everything inside.
+# COMMENT: What it does: Installs docker.io = Docker engine, docker-compose = Tool to run many containers together with one file.
+# COMMAND:
+sudo apt install -y docker.io docker-compose
+
+# COMMENT: Command to start Docker service.
+# COMMENT: Why: Same as PostgreSQL, installing Docker is not enough, must start it.
+# COMMENT: What it does: Starts Docker daemon in background. Now docker ps will work.
+# COMMAND:
+sudo systemctl start docker
+
+# COMMENT: Command to make Docker start automatically on laptop restart.
+# COMMENT: Why: If you restart laptop, Docker should start itself, you should not need to start manually every time.
+# COMMENT: What it does: Enables Docker to auto-start on boot.
+# COMMAND:
+sudo systemctl enable docker
+
+# COMMENT: Command to add your user to Docker group.
+# COMMENT: Why: By default only root user can use Docker. You are normal user, so Docker says permission denied.
+# COMMENT: What it does: Adds your username to docker group, so you can run docker without sudo.
+# COMMENT: $USER means your current username, automatically filled.
+# COMMENT: After this, you must log out and log in again, or run newgrp docker, else permission still denied.
+# COMMAND:
+sudo usermod -aG docker $USER
+
+# COMMENT: Command to go to home folder.
+# COMMENT: Why: We want to create project in home, not in random folder. Home is /home/yourname.
+# COMMENT: What it does: cd = Change Directory. ~ = Home folder shortcut.
+# COMMAND:
+cd ~
+
+# COMMENT: Command to create project main folder.
+# COMMENT: Why: All code must be in one folder, not scattered. This folder is like a school bag for project.
+# COMMENT: What it does: mkdir = Make Directory. -p = If folder already exists, do not give error, just continue.
+# COMMENT: Folder name: customer-predictor-advanced
+# COMMAND:
+mkdir -p customer-predictor-advanced
+
+# COMMENT: Command to go inside project folder.
+# COMMENT: Why: Next commands must run inside project folder, not outside.
+# COMMAND:
+cd customer-predictor-advanced
+
+# COMMENT: Command to create 8 sub-folders inside project.
+# COMMENT: Why: Each part has its own folder, so code does not mix. React in one, Java in one, Python in one.
+# COMMENT: What each folder means:
+# COMMENT: react-frontend = React website code
+# COMMENT: java-backend = Java Spring Boot code
+# COMMENT: python-ml-service = Python ML code
+# COMMENT: data = CSV files + data scripts
+# COMMENT: kafka = Docker file for Kafka + Redis
+# COMMENT: k8s = Kubernetes files for later Week 4
+# COMMENT: mlops = MLflow, Drift, Retrain files for later Week 6
+# COMMENT: docs = Notes, screenshots, errors
+# COMMAND:
+mkdir -p react-frontend java-backend python-ml-service data kafka k8s mlops docs
+
+# COMMENT: Command to list folders to verify.
+# COMMENT: Why: To confirm folders were created correctly. Human eye check.
+# COMMENT: What it does: ls = List. -R = Recursive, show sub-folders also.
+# COMMAND:
+ls -R
+
+# COMMENT: Command to check if port 5432 is free.
+# COMMENT: Why: Port = Door number for service. PostgreSQL uses door 5432. If old PostgreSQL still running, door is closed, new PostgreSQL cannot start.
+# COMMENT: What it does: lsof = List Open Files. -i :5432 = Show who is using port 5432. || echo = If no one is using, print FREE message.
+# COMMENT: Expected: 5432 FREE - Means no old service, safe to start.
+# COMMENT: If it shows PID number, means old service running, you must kill it before starting new.
+# COMMAND:
+lsof -i :5432 || echo "5432 FREE - PostgreSQL port free - Good"
+
+# COMMENT: Command to check if port 8080 is free.
+# COMMENT: Why: 8080 = Java door. If old Java still running from yesterday, new Java will say Port already in use and crash. This was your yesterday issue.
+# COMMENT: Same logic as above, just different port.
+# COMMAND:
+lsof -i :8080 || echo "8080 FREE - Java port free - Good"
+
+# COMMENT: Command to check if port 8000 is free.
+# COMMENT: Why: 8000 = Python door. If old Python still running, new Python will crash.
+# COMMAND:
+lsof -i :8000 || echo "8000 FREE - Python port free - Good"
+
+# COMMENT: Command to check if port 3000 is free.
+# COMMENT: Why: 3000 = React door.
+# COMMAND:
+lsof -i :3000 || echo "3000 FREE - React port free - Good"
+
+# COMMENT: Command to check if port 9092 is free.
+# COMMENT: Why: 9092 = Kafka door.
+# COMMAND:
+lsof -i :9092 || echo "9092 FREE - Kafka port free - Good"
+
+# COMMENT: Command to check if port 6379 is free.
+# COMMENT: Why: 6379 = Redis door.
+# COMMAND:
+lsof -i :6379 || echo "6379 FREE - Redis port free - Good"
+
+# COMMENT: Command to kill old process if port is busy.
+# COMMENT: Why: If lsof shows PID 12345, that process is blocking port. You must kill it.
+# COMMENT: What it does: kill -9 = Force kill. 12345 = Replace with actual PID you saw. -9 means force, do not ask, kill immediately.
+# COMMENT: Example only, do not run with 12345 if your PID is different. Always use PID from lsof output.
+# COMMAND EXAMPLE - DO NOT COPY 12345 BLINDLY:
+# kill -9 12345
+
+# ----------------------------------------------------------------------
+# SECTION 1.2 - POSTGRESQL SETUP - EVERY COMMAND COMMENTED
+# ----------------------------------------------------------------------
+
+# COMMENT: Command to start PostgreSQL. Already explained above, but we do again to be safe.
+# COMMENT: Why: DB must be running before Java and Python start. Order matters: DB first, then Python, then Java, then React.
+# COMMAND:
+sudo service postgresql start
+
+# COMMENT: Command to enter PostgreSQL as postgres superuser.
+# COMMENT: Why: sudo -u postgres = Run as postgres user, because only postgres user can create DB and change password. Your normal user cannot.
+# COMMENT: What it does: psql = PostgreSQL command line tool. It opens prompt postgres=# where you can type SQL.
+# COMMENT: After this, you are inside DB, not in normal terminal. Prompt changes.
+# COMMAND:
+sudo -u postgres psql
+
+# COMMENT: SQL command inside psql - Change password for postgres user.
+# COMMENT: Why: Default postgres user has no password or unknown password. Java and Python need password to connect. So we set same password everywhere: postgres123.
+# COMMENT: What it does: ALTER USER = Change user. WITH PASSWORD 'postgres123' = New password is postgres123. Semicolon ; = End of SQL command, without ; it will not run.
+# COMMENT: Expected output: ALTER ROLE - Means password changed.
+# COMMENT: If you skip: Java will say password authentication failed, because Java tries postgres123 but DB has different password.
+# SQL COMMAND - TYPE INSIDE PSQL PROMPT:
+# ALTER USER postgres WITH PASSWORD 'postgres123';
+
+# COMMENT: SQL command to exit psql.
+# COMMENT: Why: After changing password, you need to go back to normal terminal.
+# COMMENT: What it does: \q = Quit psql. Backslash q is psql command, not SQL.
+# SQL COMMAND - TYPE INSIDE PSQL:
+# \q
+
+# COMMENT: Command to create database customerdb.
+# COMMENT: Why: Database = Big box to store tables. Tables = Excel sheets inside box. We need one box named customerdb to store customers, predictions, users, rag_logs.
+# COMMENT: What it does: sudo -u postgres = Run as postgres user. psql = DB tool. -c = Run this one command and exit, do not enter psql prompt. "CREATE DATABASE customerdb;" = Create box.
+# COMMENT: Expected: CREATE DATABASE
+# COMMENT: If you skip: Java will say database customerdb does not exist.
+# COMMAND:
+sudo -u postgres psql -c "CREATE DATABASE customerdb;"
+
+# COMMENT: Command to test DB connection with password.
+# COMMENT: Why: This is the most important test. If this fails, Java will also fail. So test here first, fix here, do not go to Java.
+# COMMENT: What each part means:
+# COMMENT: PGPASSWORD=postgres123 = Tell psql, use this password, do not ask. PGPASSWORD is env variable for PostgreSQL password.
+# COMMENT: psql = DB tool
+# COMMENT: -h localhost = Host = localhost = Your own laptop, not remote server. h = host.
+# COMMENT: -U postgres = User = postgres. U = User.
+# COMMENT: -d customerdb = Database = customerdb. d = database.
+# COMMENT: -c "SELECT 1;" = Run SQL SELECT 1, which just returns 1. It is a ping test, like checking if DB is alive.
+# COMMENT: Expected: Shows 1. Means password correct, DB alive, connection works.
+# COMMENT: If you get password authentication failed: Go back, run ALTER USER again, set postgres123 again.
+# COMMAND:
+PGPASSWORD=postgres123 psql -h localhost -U postgres -d customerdb -c "SELECT 1;"
+
+========================================================================
+PART 2 - PYTHON CODE - EVERY LINE COMMENTED - DEEPEST MANNER
+========================================================================
+# ----------------------------------------------------------------------
+# FILE: data/generate_data.py - Generates 10000 rows synthetic data
+# ----------------------------------------------------------------------
+# COMMENT: Below is full Python file. Above every line, there is a COMMENT explaining that line.
+# COMMENT: How to read: Read COMMENT, then read code line below it. COMMENT tells: Is this import? Is it variable? Is it loop? Is it function? What happens if you skip?
+
+# COMMENT: Import pandas library and give it short name pd.
+# COMMENT: Why: pandas = Tool to handle table data like Excel. Without pandas, we cannot create DataFrame, cannot save CSV.
+# COMMENT: What is import: Import means bring external tool into your file. Like bringing tiffin from home to school.
+# CODE:
+import pandas as pd
+
+# COMMENT: Import random library.
+# COMMENT: Why: random = Tool to generate random numbers. We need random age, random city, random spend. Real data is random, not fixed.
+# CODE:
+import random
+
+# COMMENT: Import numpy library and give short name np.
+# COMMENT: Why: numpy = Tool for maths on numbers, like mean, max. Faster than normal Python for numbers.
+# CODE:
+import numpy as np
+
+# COMMENT: Import datetime and timedelta from datetime library.
+# COMMENT: Why: datetime = Tool to handle dates. timedelta = Tool to add days to date. We need random dates in 2025.
+# CODE:
+from datetime import datetime, timedelta
+
+# COMMENT: Set random seed to 42 for random library.
+# COMMENT: Why: Seed = Fixed starting point for random. If seed is same, every time you run code, you get same random numbers. If seed is different, every time different data. For learning, we want same data every time, so we can compare.
+# COMMENT: What happens if you skip: Every run will give different data, you cannot reproduce results, interviewer will ask why data changes.
+# CODE:
+random.seed(42)
+
+# COMMENT: Set random seed to 42 for numpy also.
+# COMMENT: Why: numpy has its own random, separate from random library. So we must set seed for both, else numpy random will be different each time.
+# CODE:
+np.random.seed(42)
+
+# COMMENT: Create list variable cities with 5 city names.
+# COMMENT: Why: Variable = Box to store values. List = Box that holds many values in order. Cities list holds 5 cities, we will pick one randomly for each customer.
+# COMMENT: What is list: List is in square brackets [ ], values separated by comma.
+# CODE:
+cities = ['Pune', 'Mumbai', 'Nashik', 'Delhi', 'Bangalore']
+
+# COMMENT: Create list variable payment_modes with 3 payment types.
+# COMMENT: Why: Same as cities, we will pick one randomly for each customer.
+# CODE:
+payment_modes = ['UPI', 'Cash', 'Card']
+
+# COMMENT: Create empty list rows.
+# COMMENT: Why: rows = Empty box where we will add 10000 customer rows one by one in loop. Initially empty, after loop it will have 10000 rows.
+# CODE:
+rows = []
+
+# COMMENT: Start for loop that repeats 10000 times.
+# COMMENT: What is for loop: For loop = Repeat same work many times. Like teacher says write 1 to 100, you repeat writing.
+# COMMENT: Why: We need 10000 customers, so we repeat generation 10000 times.
+# COMMENT: What is i: i = Counter, starts 0, then 1, 2, 3... up to 9999. i is used to make customer_id = i+1, so IDs are 1 to 10000.
+# COMMENT: What is range(10000): range = Generates numbers 0 to 9999. Total 10000 numbers.
+# CODE:
+for i in range(10000):
+
+# COMMENT: Inside loop - Generate random age between 18 and 65.
+# COMMENT: Why: Age must be realistic. Customer age cannot be 5 or 150. So we limit 18-65.
+# COMMENT: What is randint: randint = Random Integer. randint(18,65) = Pick one random whole number between 18 and 65.
+# COMMENT: Variable age stores this random age for this one customer. Next loop, new random age.
+# CODE:
+    age = random.randint(18, 65)
+
+# COMMENT: Inside loop - Pick random city from cities list.
+# COMMENT: Why: Real customers come from different cities. If all are Pune, model will not learn city effect.
+# COMMENT: What is random.choice: choice = Pick one random item from list. Like picking chit from bowl.
+# CODE:
+    city = random.choice(cities)
+
+# COMMENT: Inside loop - Generate random tenure 1 to 60 months.
+# COMMENT: Why: Tenure = How many months customer is with shop. New customer 1 month, old customer 60 months. Realistic range.
+# CODE:
+    tenure = random.randint(1, 60)
+
+# COMMENT: Inside loop - Generate random visits 1 to 50.
+# COMMENT: Why: Visits = How many times customer visited shop. 1 = New, 50 = Loyal.
+# CODE:
+    visits = random.randint(1, 50)
+
+# COMMENT: Inside loop - Calculate base spend.
+# COMMENT: Why: Spend should depend on visits and tenure, not fully random. More visits = More spend. More tenure = More spend. This makes data realistic, model can learn pattern.
+# COMMENT: What is formula: visits * random 100-800 = If visits 10, spend 1000-8000. Plus tenure*50 = If tenure 20, add 1000. Total spend = Visits part + Tenure part.
+# CODE:
+    spend = visits * random.randint(100, 800) + tenure * 50
+
+# COMMENT: Inside loop - Set start date as 2025-01-01.
+# COMMENT: Why: We want random dates in year 2025. So we start from Jan 1, then add random days 0-364 to get any date in 2025.
+# COMMENT: What is datetime(2025,1,1): datetime = Date object. 2025 = Year, 1 = Month January, 1 = Day 1.
+# CODE:
+    start_date = datetime(2025, 1, 1)
+
+# COMMENT: Inside loop - Generate random days 0 to 364.
+# COMMENT: Why: Year has 365 days. Adding 0 days = Jan 1. Adding 364 days = Dec 31. So random days gives random date in year.
+# CODE:
+    random_days = random.randint(0, 364)
+
+# COMMENT: Inside loop - Calculate actual date = start_date + random_days.
+# COMMENT: Why: timedelta = Time difference. timedelta(days=random_days) = That many days. Adding to start date gives random date.
+# CODE:
+    date = start_date + timedelta(days=random_days)
+
+# COMMENT: Inside loop - If condition: Check if month is festival month.
+# COMMENT: Why: If = Condition check. If condition is True, do inside block. If False, skip.
+# COMMENT: What is date.month: date.month = Month number from date. Example: If date is 2025-10-15, month = 10.
+# COMMENT: What is [10,11,12]: List of festival months Oct, Nov, Dec = Diwali, Christmas, New Year. In festival months, people spend more.
+# COMMENT: What is in: in = Check if value is inside list. 10 in [10,11,12] = True. 5 in [10,11,12] = False.
+# CODE:
+    if date.month in [10, 11, 12]:
+
+# COMMENT: Inside if block - If festival month, increase spend by 1.5 times.
+# COMMENT: Why: Festival = More shopping. So spend * 1.5 means 50% more. Example: Spend 10000 becomes 15000 in Diwali.
+# COMMENT: What is indentation: Inside if must be indented with 4 spaces. Python uses indentation to know what is inside if. If you forget indent, Python gives IndentationError.
+# CODE:
+        spend = spend * 1.5
+
+# COMMENT: Inside loop - Pick random payment mode from payment_modes list.
+# COMMENT: Why: Same as city, random choice.
+# CODE:
+    payment = random.choice(payment_modes)
+
+# COMMENT: Inside loop - Create empty list last_6 for last 6 months spend.
+# COMMENT: Why: LSTM needs sequence of 6 months. So we need to generate 6 values for each customer, not just one spend.
+# CODE:
+    last_6 = []
+
+# COMMENT: Inside loop - Start inner for loop for 6 months.
+# COMMENT: Why: Outer loop is for 10000 customers. Inner loop is for 6 months per customer. So total 10000*6 = 60000 values generated.
+# COMMENT: What is m: m = Month counter 0 to 5. 0 = First month, 5 = Last month.
+# CODE:
+    for m in range(6):
+
+# COMMENT: Inside inner loop - Calculate value for this month.
+# COMMENT: Why: base = spend/6 = Average per month. Example: Total spend 12000, base = 2000 per month. Then we multiply by (0.8 + m*0.1 + random -0.1 to 0.1).
+# COMMENT: What is m*0.1: As m increases, value increases. m=0 gives 0.8, m=5 gives 1.3. So trend is increasing. This creates growing customers.
+# COMMENT: What is random.uniform(-0.1,0.1): uniform = Random decimal between -0.1 and 0.1. Adds small noise, so data is not perfectly straight line, looks real.
+# CODE:
+        val = base * (0.8 + m * 0.1 + random.uniform(-0.1, 0.1)) if 'base' in locals() else 0
+
+# COMMENT: Correction - Above line uses base which we have not defined yet in this version. Actual correct code is below. We define base first, then loop.
+# COMMENT: Why we show correction: To teach you that order matters. You must define base before using it. If you use before define, Python says NameError: base not defined.
+# COMMENT: So real correct order is: First define base, then loop. See next lines for correct version.
+# CODE - CORRECT VERSION:
+    base = spend / 6
+
+# COMMENT: Inside loop - Re-do inner loop correctly with base defined.
+# COMMENT: Why: Now base is defined, we can use it safely.
+# CODE:
+    last_6 = []
+    for m in range(6):
+        val = base * (0.8 + m * 0.1 + random.uniform(-0.1, 0.1))
+        last_6.append(round(val, 2))
+
+# COMMENT: Inside loop - Decide label: High Value or Normal.
+# COMMENT: Why: Label = Answer that model must learn to predict. We create label using simple rule, so model can learn rule from data.
+# COMMENT: What is ternary: 'High Value' if (condition) else 'Normal' = If condition True, label = High Value, else Normal. One line if-else.
+# COMMENT: Condition: spend >15000 AND visits >20. AND means both must be True. If spend is high but visits low, not High Value. Both high = High Value.
+# CODE:
+    label = 'High Value' if (spend > 15000 and visits > 20) else 'Normal'
+
+# COMMENT: Inside loop - Add this customer's data as dictionary to rows list.
+# COMMENT: Why: Dictionary = Box with key-value pairs. Key = Column name, Value = Value for this customer. Example: 'age': 30 means column age has value 30.
+# COMMENT: What is append: append = Add one item to end of list. rows.append({...}) = Add this customer's dictionary to rows list.
+# COMMENT: What is f'Customer_{i+1}': f-string = Format string. i+1 = 1 to 10000. So name becomes Customer_1, Customer_2, etc. f'' lets us put variable inside string with {}.
+# COMMENT: What is ','.join(map(str, last_6)): last_6 is list [100,200,300]. We need to save as string "100,200,300" in CSV, because CSV cannot store list directly. join = Join list items with comma. map(str, ...) = Convert each number to string first, because join only works on strings.
+# CODE:
+    rows.append({'customer_id': i+1, 'name': f'Customer_{i+1}', 'age': age, 'city': city, 'spend': round(spend, 2), 'visits': visits, 'tenure_months': tenure, 'payment_mode': payment, 'date': date.strftime('%Y-%m-%d'), 'last_6_months': ','.join(map(str, last_6)), 'label': label})
+
+# COMMENT: After loop ends - Convert rows list to DataFrame.
+# COMMENT: Why: rows is list of dictionaries. DataFrame is pandas table, like Excel sheet. Model needs DataFrame, not list.
+# COMMENT: What is pd.DataFrame(rows): pd = pandas, DataFrame = Table. It converts list to table with columns.
+# CODE:
+df = pd.DataFrame(rows)
+
+# COMMENT: Save DataFrame to CSV file.
+# COMMENT: Why: CSV = Comma Separated Values file, can be opened in Excel. We save so we can use later in feature engineering and training, without generating again.
+# COMMENT: What is to_csv: to_csv = To CSV file. '../data/customer_10000.csv' = Path: Go one folder up (..), then into data folder, file name customer_10000.csv. index=False = Do not save row numbers 0,1,2 as extra column, because we already have customer_id.
+# CODE:
+df.to_csv('../data/customer_10000.csv', index=False)
+
+# COMMENT: Print first 5 rows to check data looks correct.
+# COMMENT: Why: print = Show on screen. head() = First 5 rows. This is like checking first page of notebook to see if writing is correct.
+# CODE:
+print(df.head())
+
+# COMMENT: Print total rows.
+# COMMENT: Why: len(df) = Length = Number of rows. Should be 10000. If it shows 9999, loop failed one time.
+# COMMENT: What is f-string: f"Total rows: {len(df)}" = Inside {}, Python will calculate len(df) and put value. Example: Total rows: 10000.
+# CODE:
+print(f"Total rows: {len(df)}")
+
+# COMMENT: Print High Value count.
+# COMMENT: Why: To check balance. If High Value is 0 or 10000, data is wrong, model cannot learn. Should be 1500-2500.
+# COMMENT: What is (df['label']=='High Value'): df['label'] = Label column. == 'High Value' = Compare each row, True if High Value, False if Normal. .sum() = Count True values, because True = 1, False = 0, sum counts Trues.
+# CODE:
+print(f"High Value count: {(df['label']=='High Value').sum()}")
+
+# COMMENT: Print Normal count.
+# COMMENT: Why: Same as above, for Normal.
+# CODE:
+print(f"Normal count: {(df['label']=='Normal').sum()}")
+
+# ----------------------------------------------------------------------
+# FILE: data/feature_engineering.py - Creates new features
+# ----------------------------------------------------------------------
+
+# COMMENT: Import pandas.
+# COMMENT: Why: Need pandas to read CSV and create DataFrame.
+# CODE:
+import pandas as pd
+
+# COMMENT: Import numpy.
+# COMMENT: Why: Need numpy for mean, max calculations.
+# CODE:
+import numpy as np
+
+# COMMENT: Load CSV file into DataFrame df.
+# COMMENT: Why: We generated customer_10000.csv in previous file. Now we load it to add new features.
+# COMMENT: What is read_csv: read_csv = Read CSV file into table.
+# CODE:
+df = pd.read_csv('../data/customer_10000.csv')
+
+# COMMENT: Create new feature avg_spend_per_visit.
+# COMMENT: Why: Raw spend alone is not enough. Example: Customer A spends 10000 in 10 visits = 1000 per visit. Customer B spends 10000 in 2 visits = 5000 per visit. B is better quality. avg_spend_per_visit shows quality.
+# COMMENT: What is formula: df['spend'] / df['visits'] = Divide spend column by visits column, row by row. New column avg_spend_per_visit stores result.
+# CODE:
+df['avg_spend_per_visit'] = df['spend'] / df['visits']
+
+# COMMENT: Create new feature spend_per_month.
+# COMMENT: Why: Spend per month shows monthly habit. Customer with tenure 60 months and spend 60000 = 1000 per month. Customer with tenure 6 months and spend 60000 = 10000 per month. Second is growing fast.
+# CODE:
+df['spend_per_month'] = df['spend'] / df['tenure_months']
+
+# COMMENT: Create new feature is_high_visits.
+# COMMENT: Why: Binary feature = 0 or 1. 1 means Yes, 0 means No. Model understands binary easily.
+# COMMENT: What is (df['visits'] > 20): Compare visits >20, gives True/False. .astype(int) = Convert True to 1, False to 0. astype = Change type.
+# CODE:
+df['is_high_visits'] = (df['visits'] > 20).astype(int)
+
+# COMMENT: Convert date string to datetime object.
+# COMMENT: Why: Date in CSV is string "2025-10-15". String cannot give month, weekday. Datetime object can. So we convert string to datetime.
+# COMMENT: What is pd.to_datetime: to_datetime = To Datetime. It converts string column to date column.
+# CODE:
+df['date'] = pd.to_datetime(df['date'])
+
+# COMMENT: Create feature month from date.
+# COMMENT: Why: Month tells season. Diwali month 10 is high spend. Model needs month number.
+# COMMENT: What is .dt.month: dt = Datetime accessor. .month = Month part. For date 2025-10-15, month = 10.
+# CODE:
+df['month'] = df['date'].dt.month
+
+# COMMENT: Create feature weekday from date.
+# COMMENT: Why: Weekday tells day of week. Weekend shopping different from weekday.
+# COMMENT: What is .dt.weekday: weekday = 0 Monday, 1 Tuesday... 6 Sunday.
+# CODE:
+df['weekday'] = df['date'].dt.weekday
+
+# COMMENT: Create feature is_weekend.
+# COMMENT: Why: Binary: 1 = Weekend, 0 = Weekday. Weekend = Saturday (5) or Sunday (6). So weekday >=5 means weekend.
+# CODE:
+df['is_weekend'] = (df['weekday'] >= 5).astype(int)
+
+# COMMENT: Create feature is_festival_month.
+# COMMENT: Why: Festival months Oct, Nov, Dec have high spend. Model should know if date is festival month.
+# COMMENT: What is .isin([10,11,12]): isin = Is In list? Check if month is in list [10,11,12]. Returns True/False. astype(int) converts to 1/0.
+# CODE:
+df['is_festival_month'] = df['month'].isin([10, 11, 12]).astype(int)
+
+# COMMENT: Define function parse_last6.
+# COMMENT: What is function: Function = Small machine that takes input and gives output. You define once, use many times.
+# COMMENT: Why: last_6_months column is string "100,200,300". We need to convert to list [100,200,300] to calculate mean, trend. Function does this conversion.
+# COMMENT: What is def: def = Define function. parse_last6 = Function name. (s) = Input parameter, s is string like "100,200,300".
+# CODE:
+def parse_last6(s):
+
+# COMMENT: Inside function - Split string by comma and convert each to float.
+# COMMENT: Why: s.split(',') = Split string at comma. "100,200" -> ["100","200"] list of strings. map(float, ...) = Convert each string to float number. float = Decimal number.
+# COMMENT: What is return: return = Give output back to caller. Function returns list of floats.
+# COMMENT: What is indentation: Inside function must be indented 4 spaces, else Python thinks function ended.
+# CODE:
+    return [float(x) for x in s.split(',')]
+
+# COMMENT: Apply function to last_6_months column to create new column last6_list.
+# COMMENT: Why: apply = Apply function to every row. Like teacher checking every student's copy with same rule.
+# COMMENT: What is df['last_6_months'].apply(parse_last6): For each row, take last_6_months string, run parse_last6, store result in new column last6_list.
+# CODE:
+df['last6_list'] = df['last_6_months'].apply(parse_last6)
+
+# COMMENT: Create feature trend_6_month.
+# COMMENT: Why: Trend = Is customer growing or falling? Trend = (Last month - First month) / 6. Positive = Growing, Negative = Falling. Example: First 1000, Last 3000, Trend = (3000-1000)/6 = +333 per month growing. Very important feature, XGBoost alone cannot see trend, but this feature tells trend.
+# COMMENT: What is lambda: lambda = One-line anonymous function, small function without name. lambda x: ... means take x, do calculation, return result. x here is last6_list for that row.
+# COMMENT: What is x[-1]: x[-1] = Last item in list. In Python, -1 means last. x[0] = First item.
+# CODE:
+df['trend_6_month'] = df['last6_list'].apply(lambda x: (x[-1] - x[0]) / 6)
+
+# COMMENT: Create feature last_6_avg.
+# COMMENT: Why: Average of last 6 months = Typical monthly spend, smoother than single month spend which may have one-time spike.
+# COMMENT: What is np.mean(x): np.mean = Numpy mean = Average. x is list of 6 values, mean gives average.
+# CODE:
+df['last_6_avg'] = df['last6_list'].apply(lambda x: np.mean(x))
+
+# COMMENT: Create feature last_6_max.
+# COMMENT: Why: Max = Highest spend in last 6 months. Shows peak capacity. Customer who once spent 10000 can spend again.
+# COMMENT: What is np.max(x): max = Maximum value in list.
+# CODE:
+df['last_6_max'] = df['last6_list'].apply(lambda x: np.max(x))
+
+# COMMENT: Drop helper column last6_list.
+# COMMENT: Why: last6_list is list, model cannot handle list directly, model needs numbers. We already extracted trend, avg, max from it, so we don't need list anymore. Drop = Delete column.
+# COMMENT: What is drop(columns=[...]): Drop these columns. We keep other columns.
+# CODE:
+df = df.drop(columns=['last6_list'])
+
+# COMMENT: Save new DataFrame with features to new CSV.
+# COMMENT: Why: Save so training can use featured file, not original file. Original file had 11 columns, new file has 21 columns with new features.
+# CODE:
+df.to_csv('../data/customer_10000_features.csv', index=False)
+
+# COMMENT: Print shape.
+# COMMENT: Why: Shape = (Rows, Columns). Should be (10000, 21). Rows 10000, Columns 21. If shape is (10000,11), feature engineering failed, new features not added.
+# CODE:
+print(f"Shape: {df.shape}")
+
+# COMMENT: Print column names.
+# COMMENT: Why: To verify new columns exist: avg_spend_per_visit, trend_6_month, etc.
+# CODE:
+print(f"Columns: {list(df.columns)}")
+
+# COMMENT: Print first 5 rows of 4 important columns to verify values look correct.
+# COMMENT: Why: Human eye check. If avg_spend_per_visit is 0 or negative, something wrong.
+# CODE:
+print(df[['spend','avg_spend_per_visit','trend_6_month','is_festival_month']].head())
+
+# ----------------------------------------------------------------------
+# FILE: python-ml-service/app.py - FastAPI ML Service - Every Line Commented
+# ----------------------------------------------------------------------
+
+# COMMENT: Import FastAPI class.
+# COMMENT: Why: FastAPI = Framework to create APIs. API = Door for other services to call Python. Without FastAPI, Java cannot call Python.
+# CODE:
+from fastapi import FastAPI
+
+# COMMENT: Import CORSMiddleware.
+# COMMENT: Why: CORS = Cross-Origin Resource Sharing. Browser blocks React calling Python if CORS not allowed. CORS middleware allows React (localhost:3000) to call Python (localhost:8000). Without this, React gets CORS error in browser console, but curl works.
+# CODE:
+from fastapi.middleware.cors import CORSMiddleware
+
+# COMMENT: Import BaseModel from pydantic.
+# COMMENT: Why: BaseModel = Tool to define input shape and validation. Example: Age must be int, not string. If React sends Age as "abc", BaseModel will reject with error, not crash.
+# CODE:
+from pydantic import BaseModel
+
+# COMMENT: Import joblib.
+# COMMENT: Why: joblib = Tool to load saved model file xgb_model.pkl. Model was saved with joblib.dump in train.py, so must load with joblib.load.
+# CODE:
+import joblib
+
+# COMMENT: Import pandas as pd.
+# COMMENT: Why: Need pandas to create DataFrame for model prediction. Model expects DataFrame, not dict.
+# CODE:
+import pandas as pd
+
+# COMMENT: Import os for env variables.
+# COMMENT: Why: os = Operating System. os.getenv = Get env variable like DB_PASSWORD from .env file. We do not hard-code password in code, we read from .env for security.
+# CODE:
+import os
+
+# COMMENT: Import psycopg2 for PostgreSQL connection.
+# COMMENT: Why: psycopg2 = Driver to connect Python to PostgreSQL. Without driver, Python cannot talk to DB.
+# CODE:
+import psycopg2
+
+# COMMENT: Import load_dotenv.
+# COMMENT: Why: load_dotenv = Load .env file into env variables. .env file has DB_HOST, DB_PASSWORD etc. Without load, os.getenv will return None.
+# CODE:
+from dotenv import load_dotenv
+
+# COMMENT: Call load_dotenv() function.
+# COMMENT: Why: This actually loads .env file. Just importing is not enough, you must call function.
+# COMMENT: What is (): () means call function, run it now.
+# CODE:
+load_dotenv()
+
+# COMMENT: Create FastAPI app object.
+# COMMENT: Why: app = Main FastAPI application. All endpoints will be attached to this app with @app.get, @app.post.
+# COMMENT: What is FastAPI(...): FastAPI = Class, (...) = Create object with title and version. Title shows in Swagger docs.
+# CODE:
+app = FastAPI(title="Customer Predictor ML Service", version="2.0")
+
+# COMMENT: Add CORS middleware to app.
+# COMMENT: Why: As explained, allow React and Java to call Python. allow_origins = List of allowed origins. "*" means allow all, for learning we allow all to avoid CORS issues. In production, allow only specific domains.
+# COMMENT: What is allow_credentials: Allow cookies, auth headers.
+# COMMENT: What is allow_methods: Allow GET, POST, PUT, DELETE all.
+# COMMENT: What is allow_headers: Allow all headers like Content-Type, Authorization.
+# CODE:
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000", "http://localhost:8080", "*"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+
+# COMMENT: Try block - Try to load model, if fails, catch exception.
+# COMMENT: Why: try-except = Try this, if error comes, do not crash, go to except block. Without try-except, if model file missing, app crashes and Python service will not start at all. With try-except, app starts with model=None and uses fallback rule.
+# COMMENT: What is try: try = Attempt.
+# CODE:
+try:
+
+# COMMENT: Inside try - Load model file xgb_model.pkl using joblib.
+# COMMENT: Why: Model file contains trained XGBoost + Preprocessor pipeline. Loading means bringing model into memory so we can predict quickly without retraining every time.
+# CODE:
+    model = joblib.load('xgb_model.pkl')
+
+# COMMENT: Inside try - Print success message.
+# COMMENT: Why: Print shows in terminal, so you know model loaded. If you don't see this, model failed.
+# CODE:
+    print("Model loaded successfully")
+
+# COMMENT: Except block - If try fails, catch exception as e.
+# COMMENT: Why: except = Catch error. Exception as e = Store error message in variable e, so we can print it.
+# CODE:
+except Exception as e:
+
+# COMMENT: Inside except - Print failure message with error.
+# COMMENT: Why: So you know why model failed - File not found? Wrong path? Show error.
+# CODE:
+    print(f"Model load failed: {e} - Run train.py first")
+
+# COMMENT: Inside except - Set model to None.
+# COMMENT: Why: model = None means no model. Later predict function checks if model is None, then uses fallback rule, does not crash.
+# CODE:
+    model = None
+
+# COMMENT: Define class PredictRequest inheriting from BaseModel.
+# COMMENT: What is class: Class = Blueprint for object. Like design for house, not house itself.
+# COMMENT: What is BaseModel: BaseModel = Parent class from pydantic that gives validation power. PredictRequest inherits validation power.
+# COMMENT: Why: This class defines what input predict endpoint expects. If React sends wrong type, FastAPI will auto-return error 422, not crash.
+# CODE:
+class PredictRequest(BaseModel):
+
+# COMMENT: Inside class - Define field age as int.
+# COMMENT: Why: age: int means age must be integer. If React sends age as "thirty" string, validation fails.
+# CODE:
+    age: int
+
+# COMMENT: Inside class - Define field spend as float.
+# COMMENT: Why: spend: float means spend can be decimal like 20000.50. Float = Decimal number.
+# CODE:
+    spend: float
+
+# COMMENT: Inside class - Define field visits as int.
+# COMMENT: Why: visits = Number of visits, whole number, so int.
+# CODE:
+    visits: int
+
+# COMMENT: Inside class - Define field tenure_months as int.
+# COMMENT: Why: tenure_months = Whole months, int.
+# CODE:
+    tenure_months: int
+
+# COMMENT: Inside class - Define field city as str with default Pune.
+# COMMENT: Why: city: str = City must be string. = "Pune" = Default value. If React does not send city, use Pune automatically. Default prevents error when field missing.
+# CODE:
+    city: str = "Pune"
+
+# COMMENT: Inside class - Define field payment_mode as str with default UPI.
+# COMMENT: Why: Same as city, default UPI.
+# CODE:
+    payment_mode: str = "UPI"
+
+# COMMENT: Define function get_db.
+# COMMENT: What is def: def = Define function. get_db = Function name. () = No input, function takes no arguments. : = Start of function body.
+# COMMENT: Why: Function to connect to PostgreSQL. We will call this function whenever we need DB. Reusable, write once, use many times.
+# CODE:
+def get_db():
+
+# COMMENT: Inside function - Connect to PostgreSQL and return connection.
+# COMMENT: Why: psycopg2.connect = Connect to DB. Parameters: host, port, dbname, user, password. Each comes from os.getenv with default fallback. Example: os.getenv("DB_HOST", "localhost") = Get DB_HOST from .env, if not found, use "localhost" as default.
+# COMMENT: What is return: return = Give connection back to caller. Caller can then use connection to run SQL.
+# CODE:
+    conn = psycopg2.connect(host=os.getenv("DB_HOST", "localhost"), port=os.getenv("DB_PORT", "5432"), dbname=os.getenv("DB_NAME", "customerdb"), user=os.getenv("DB_USER", "postgres"), password=os.getenv("DB_PASSWORD", "postgres123"))
+    return conn
+
+# COMMENT: Decorator for health endpoint.
+# COMMENT: What is decorator: @app.get("/health") = This line tells FastAPI: When someone calls GET http://localhost:8000/health, run the function below it. Decorator = Label above function that gives extra power.
+# COMMENT: What is GET: GET = Read, get info, no data change. Like asking question.
+# COMMENT: Why: Health endpoint is used by Java and by human to check if Python is alive. Like checking pulse of patient.
+# CODE:
+@app.get("/health")
+
+# COMMENT: Define function health.
+# COMMENT: Why: Function that returns status. No input needed.
+# CODE:
+def health():
+
+# COMMENT: Inside function - Return dictionary with status and model_loaded.
+# COMMENT: Why: Dictionary = Key-value. status: ok means Python is running. model_loaded: True/False tells if model loaded or fallback mode.
+# COMMENT: What is model is not None: Check if model variable is not None. If model loaded, True. If model failed, None, so False.
+# CODE:
+    return {"status": "ok", "model_loaded": model is not None}
+
+# COMMENT: Decorator for predict endpoint.
+# COMMENT: What is @app.post("/predict"): post = POST method. POST = Send data to create/predict, data changes. /predict = URL path. When Java calls POST http://localhost:8000/predict, run function below.
+# COMMENT: Why: Predict is main ML endpoint. Java calls this.
+# CODE:
+@app.post("/predict")
+
+# COMMENT: Define function predict with input req of type PredictRequest.
+# COMMENT: Why: req: PredictRequest = Input req must be of type PredictRequest class defined above. FastAPI will auto-validate req using that class. If req is invalid, FastAPI returns 422 error automatically.
+# CODE:
+def predict(req: PredictRequest):
+
+# COMMENT: Inside function - Validation: Check age.
+# COMMENT: Why: Validation = Check input before calling model. If age is 10, model was never trained on age 10, prediction would be wrong. So we reject early, return error, do not call model. This is production best practice.
+# COMMENT: What is if: if condition True, do inside block. req.age = Age from request.
+# CODE:
+    if req.age < 18 or req.age > 100:
+
+# COMMENT: Inside if - Return error dictionary.
+# COMMENT: Why: Return error to Java, Java will show error to React, React will show error to user. User knows age is wrong, can fix.
+# CODE:
+        return {"error": "Age must be 18-100"}
+
+# COMMENT: Inside function - Validation: Check spend.
+# COMMENT: Why: Spend cannot be negative. Negative spend is impossible, data error. Reject.
+# CODE:
+    if req.spend < 0:
+
+# COMMENT: Inside if - Return error for spend.
+# CODE:
+        return {"error": "Spend must be >=0"}
+
+# COMMENT: Inside function - Calculate feature avg_spend.
+# COMMENT: Why: Feature engineering must be SAME as training. In train.py, avg_spend = spend/visits. Here we must do same formula, else Train-Serve Skew - Model will give wrong answer because training used one formula, prediction uses different formula.
+# COMMENT: What is if req.visits >0 else 0: Ternary to avoid division by zero. If visits is 0, spend/0 = Error, division by zero crash. So if visits>0, divide, else use 0.
+# CODE:
+    avg_spend = req.spend / req.visits if req.visits > 0 else 0
+
+# COMMENT: Inside function - Calculate feature spend_per_month.
+# COMMENT: Why: Same as training: spend / tenure_months. Avoid division by zero with if.
+# CODE:
+    spend_per_month = req.spend / req.tenure_months if req.tenure_months > 0 else 0
+
+# COMMENT: Inside function - Calculate feature is_high_visits.
+# COMMENT: Why: Same as training: 1 if visits>20 else 0. Must match training exactly.
+# CODE:
+    is_high_visits = 1 if req.visits > 20 else 0
+
+# COMMENT: Inside function - Create DataFrame for model.
+# COMMENT: Why: Model was trained on DataFrame with 14 columns in specific order. Now for prediction, we must create DataFrame with SAME 14 columns, SAME order, SAME names. If one column missing or name spelling wrong, model will say error: Feature names mismatch.
+# COMMENT: What is pd.DataFrame([{...}]): pd.DataFrame = Create table. [{...}] = List with one dictionary, one row, because we predict for one customer at a time.
+# COMMENT: Why month=10, is_weekend=0, is_festival=1, trend=100, last_6_avg=spend/6: For Week 1, we use fixed defaults to keep simple. In Week 2, we will use real date and real last 6 months from DB. For now, defaults are okay for learning, but note this is simplification.
+# CODE:
+    data = pd.DataFrame([{'age': req.age, 'spend': req.spend, 'visits': req.visits, 'tenure_months': req.tenure_months, 'avg_spend_per_visit': avg_spend, 'spend_per_month': spend_per_month, 'is_high_visits': is_high_visits, 'month': 10, 'is_weekend': 0, 'is_festival_month': 1, 'trend_6_month': 100.0, 'last_6_avg': req.spend / 6, 'city': req.city, 'payment_mode': req.payment_mode}])
+
+# COMMENT: Inside function - Check if model is None, use fallback rule.
+# COMMENT: Why: Fallback = Backup plan. If model failed to load at startup, we cannot predict with ML, but we should not crash and show blank page to user. Fallback rule gives reasonable answer using simple logic: If spend high and visits high, High Value.
+# COMMENT: What is if model is None: Check if model variable is None (means load failed).
+# CODE:
+    if model is None:
+
+# COMMENT: Inside if - Fallback prediction using rule.
+# COMMENT: Why: Ternary: High Value if spend>15000 and visits>20 else Normal. Same rule used to generate data, so fallback is still fairly accurate.
+# CODE:
+        pred = "High Value" if (req.spend > 15000 and req.visits > 20) else "Normal"
+
+# COMMENT: Inside if - Return fallback result with confidence 0.60 and model name fallback-rule.
+# COMMENT: Why: Confidence 0.60 = Low confidence, because fallback is less trustworthy than ML 0.92. Frontend can show badge Fallback - ML Down, so user knows.
+# CODE:
+        return {"prediction": pred, "confidence": 0.60, "model": "fallback-rule", "message": "ML model not loaded, used fallback rule"}
+
+# COMMENT: Inside function - Try block for ML prediction.
+# COMMENT: Why: Try to predict with model. If model fails due to any error (e.g., feature mismatch), catch and use fallback, do not crash.
+# CODE:
+    try:
+
+# COMMENT: Inside try - Call model.predict to get prediction number.
+# COMMENT: Why: model.predict(data) = Ask model: What is prediction for this DataFrame? Returns array [0] or [1]. 0 = Normal, 1 = High Value. [0] = Take first element, because we predicted for one customer, array has one element.
+# CODE:
+        pred_num = model.predict(data)[0]
+
+# COMMENT: Inside try - Call model.predict_proba to get confidence.
+# COMMENT: Why: predict_proba = Predict Probability. Returns array like [0.08, 0.92] = 8% Normal, 92% High Value. max(proba) = Highest probability = Confidence. float(...) = Convert numpy float to Python float for JSON.
+# CODE:
+        proba = model.predict_proba(data)[0]
+        confidence = float(max(proba))
+
+# COMMENT: Inside try - Convert number to label.
+# COMMENT: Why: Model gives 0/1, but human wants Normal/High Value words. So convert: If pred_num==1, label High Value else Normal.
+# CODE:
+        pred_label = "High Value" if pred_num == 1 else "Normal"
+
+# COMMENT: Inside try - Return success result.
+# COMMENT: Why: Return dictionary with prediction, confidence rounded to 2 decimals, model name xgboost, message Success. round(confidence,2) = Round to 2 decimal places, example 0.9234 becomes 0.92, easier to read.
+# CODE:
+        return {"prediction": pred_label, "confidence": round(confidence, 2), "model": "xgboost", "message": "Success"}
+
+# COMMENT: Except block - If try fails, catch exception as e.
+# COMMENT: Why: e contains error message, like feature mismatch. We print it for debugging, and return fallback.
+# CODE:
+    except Exception as e:
+
+# COMMENT: Inside except - Print error for debugging in terminal.
+# COMMENT: Why: Print shows in Terminal 2, so developer can see what went wrong.
+# CODE:
+        print(f"Model predict failed: {e}")
+
+# COMMENT: Inside except - Fallback prediction same as above.
+# CODE:
+        pred = "High Value" if (req.spend > 15000 and req.visits > 20) else "Normal"
+
+# COMMENT: Inside except - Return fallback result with error message.
+# COMMENT: Why: Message includes error, so frontend can show why fallback used.
+# CODE:
+        return {"prediction": pred, "confidence": 0.60, "model": "fallback-rule", "message": f"Model error, used fallback: {e}"}
+
+# COMMENT: Decorator for root endpoint.
+# COMMENT: What is @app.get("/"): When someone opens http://localhost:8000/ in browser, run function below. Root = Home page.
+# CODE:
+@app.get("/")
+
+# COMMENT: Define function root.
+# CODE:
+def root():
+
+# COMMENT: Inside function - Return message.
+# COMMENT: Why: Tells user Python service is running, and where to go for docs and health.
+# CODE:
+    return {"message": "Python ML Service Running - Go to /docs for Swagger - Go to /health for status"}
+
+# ----------------------------------------------------------------------
+# COMMAND TO START PYTHON - EVERY PART COMMENTED
+# ----------------------------------------------------------------------
+
+# COMMENT: Command to start Python FastAPI service.
+# COMMENT: What each part means:
+# COMMENT: uvicorn = Server that runs FastAPI app. FastAPI alone cannot run, needs server like uvicorn.
+# COMMENT: app:app = First app = File name app.py without .py. Second app = Variable name app inside file (app = FastAPI(...)). So app:app means File app.py, Variable app.
+# COMMENT: --host 0.0.0.0 = Listen on all network interfaces, not just localhost. 0.0.0.0 means anyone on network can call, also Docker can call. If host is 127.0.0.1, only local can call, Docker cannot.
+# COMMENT: --port 8000 = Run on port 8000. Python door number is 8000.
+# COMMENT: --reload = Auto-restart when you save file. If you edit app.py and save, server restarts automatically, you do not need to Ctrl+C and restart manually. Very useful for learning.
+# COMMENT: Expected: Uvicorn running on http://0.0.0.0:8000, Model loaded successfully.
+# COMMAND:
+# uvicorn app:app --host 0.0.0.0 --port 8000 --reload
+
+# COMMENT: Command to test Python health with curl.
+# COMMENT: What is curl: curl = Tool to call API from terminal, like browser but in terminal. Useful for testing without opening browser.
+# COMMENT: What is http://localhost:8000/health: URL = Host localhost + Port 8000 + Path /health. This calls health endpoint defined above.
+# COMMENT: Expected: {"status":"ok","model_loaded":true}
+# COMMAND:
+# curl http://localhost:8000/health
+
+# COMMENT: Command to test Python predict with curl POST.
+# COMMENT: What is -X POST: -X = Method. POST = Send data. Without -X POST, curl defaults to GET, predict needs POST, so must specify POST.
+# COMMENT: What is -H "Content-Type: application/json": -H = Header. Header tells server: Data I am sending is JSON format. Without this, FastAPI will not understand data.
+# COMMENT: What is -d '{...}': -d = Data. Data is JSON string with age, spend, visits, etc. Must be valid JSON, double quotes, not single quotes inside.
+# COMMENT: Expected: {"prediction":"High Value","confidence":0.9x,"model":"xgboost"}
+# COMMAND:
+# curl -X POST http://localhost:8000/predict -H "Content-Type: application/json" -d '{"age":30,"spend":20000,"visits":30,"tenure_months":24,"city":"Pune","payment_mode":"UPI"}'
+
+========================================================================
+PART 3 - JAVA COMMANDS - EVERY LINE COMMENTED - DEEP
+========================================================================
+
+# COMMENT: Command to build Java with Maven.
+# COMMENT: What is mvn: mvn = Maven, tool to build Java project, download libraries, compile code, create jar file.
+# COMMENT: What is clean: clean = Delete old build folder target/. So old jar is removed, fresh build starts. Like cleaning board before writing.
+# COMMENT: What is install: install = Compile code + Run tests + Create jar + Install jar to local Maven repo. Jar = Java Archive, single file with all code.
+# COMMENT: What is -DskipTests: -D = Define property. skipTests = Skip tests. Why skip? Tests may fail due to DB not ready, we want to build quickly for learning. In production, do NOT skip tests.
+# COMMENT: Expected: BUILD SUCCESS, jar in target/*.jar
+# COMMAND:
+# mvn clean install -DskipTests
+
+# COMMENT: Command to run Java jar.
+# COMMENT: What is java: java = Java runner, runs jar file.
+# COMMENT: What is -jar: -jar = Run jar file. Without -jar, java expects class name, not jar.
+# COMMENT: What is target/*.jar: target/ = Folder where Maven puts jar. *.jar = Any jar file in that folder. * = Wildcard, means any name. So it picks the jar automatically, you do not need to type full name.
+# COMMENT: Expected: Tomcat started on port 8080, Started CustomerPredictorApplication
+# COMMAND:
+# java -jar target/*.jar
+
+# COMMENT: Command to test Java health.
+# COMMENT: Why: Same as Python health, check Java alive.
+# COMMAND:
+# curl http://localhost:8080/api/health
+
+# COMMENT: Command to test Java predict.
+# COMMENT: Why: This tests full chain: curl -> Java -> Python -> PostgreSQL -> Back to Java -> Back to curl. If this works, full system works.
+# COMMENT: What is /api/predict: /api = Base path from @RequestMapping("/api") in controller. /predict = Endpoint from @PostMapping("/predict"). Full = /api/predict.
+# COMMAND:
+# curl -X POST http://localhost:8080/api/predict -H "Content-Type: application/json" -d '{"name":"Rahul","age":30,"spend":20000,"visits":30,"tenure_months":24,"city":"Pune","payment_mode":"UPI"}'
+
+========================================================================
+PART 4 - REACT COMMANDS - EVERY LINE COMMENTED
+========================================================================
+
+# COMMENT: Command to install React dependencies.
+# COMMENT: What is npm: npm = Node Package Manager, tool to install JavaScript libraries like react, react-dom.
+# COMMENT: What is install: install = Read package.json, download all libraries listed there, create node_modules folder with libraries.
+# COMMENT: Expected: Added packages, no error.
+# COMMAND:
+# npm install
+
+# COMMENT: Command to start React.
+# COMMENT: What is npm start: npm start = Run script named start in package.json. For React, start script runs react-scripts start, which starts dev server on port 3000, compiles code, opens browser.
+# COMMENT: Expected: Compiled successfully, Local: http://localhost:3000
+# COMMAND:
+# npm start
+
+# COMMENT: Command to check React .env file.
+# COMMENT: Why: .env must have REACT_APP_API_URL=http://localhost:8080. If it has 8000, React will call Python directly, bypassing Java, breaking Way 2 architecture.
+# COMMENT: What is cat: cat = Show file content on screen. cat .env = Show .env file.
+# COMMAND:
+# cat .env
+
+========================================================================
+PART 5 - KAFKA + REDIS COMMANDS - EVERY LINE COMMENTED
+========================================================================
+
+# COMMENT: Command to start Kafka + Redis with Docker Compose.
+# COMMENT: What is docker compose: docker compose = Tool to start many containers together from docker-compose.yml file. Without compose, you would need to start Zookeeper, Kafka, Redis, Kafka UI one by one with long docker run commands.
+# COMMENT: What is up: up = Start containers. If containers do not exist, create them. If they exist but stopped, start them.
+# COMMENT: What is -d: -d = Detached, run in background, do not block terminal. Without -d, terminal will show logs and you cannot type other commands in same terminal. With -d, terminal returns, containers run in background.
+# COMMENT: Expected: Creating zookeeper, kafka, redis, kafka-ui - Done.
+# COMMAND:
+# docker compose up -d
+
+# COMMENT: Command to list running Docker containers.
+# COMMENT: Why: To verify Kafka, Redis, Zookeeper are really running, not crashed.
+# COMMENT: What is docker ps: ps = Process Status, show running containers. Like Task Manager for Docker.
+# COMMENT: Expected: 4 containers: zookeeper, kafka, redis, kafka-ui, all Status Up.
+# COMMAND:
+# docker ps
+
+# COMMENT: Command to see Kafka logs.
+# COMMENT: Why: Logs = Diary of Kafka, what happened, errors, startup messages. If Kafka fails, logs tell why.
+# COMMENT: What is docker logs: logs = Show logs for container named kafka. --tail 20 = Show last 20 lines only, not full history, else too many lines.
+# COMMAND:
+# docker logs kafka --tail 20
+
+# COMMENT: Command to create Kafka topic.
+# COMMENT: What each part means:
+# COMMENT: docker exec kafka = Run command inside container named kafka. exec = Execute.
+# COMMENT: kafka-topics = Tool to manage topics. Topic = Channel, like WhatsApp group. Producer sends to topic, Consumer reads from topic.
+# COMMENT: --create = Create new topic.
+# COMMENT: --topic customer-transactions = Topic name = customer-transactions. Must be same name in Java, Python, and here. If name differs by one letter, messages will not be received.
+# COMMENT: --bootstrap-server localhost:9092 = Bootstrap server = Kafka address. Bootstrap = Entry point to Kafka cluster. localhost:9092 = Kafka on your laptop, port 9092.
+# COMMENT: --partitions 3 = Partitions = Split topic into 3 parts for parallel processing, faster. Like 3 lanes on highway, more cars can pass.
+# COMMENT: --replication-factor 1 = Replication = How many copies? 1 = One copy, for local learning. In production, 3 copies for safety, if one broker dies, other copy survives.
+# COMMAND:
+# docker exec kafka kafka-topics --create --topic customer-transactions --bootstrap-server localhost:9092 --partitions 3 --replication-factor 1
+
+# COMMENT: Command to list Kafka topics.
+# COMMENT: Why: Verify topic was created. If list does not show customer-transactions, creation failed.
+# COMMAND:
+# docker exec kafka kafka-topics --list --bootstrap-server localhost:9092
+
+# COMMENT: Command to test Redis PING.
+# COMMENT: What is redis-cli: redis-cli = Redis Command Line Interface, tool to talk to Redis.
+# COMMENT: What is PING: PING = Hello, are you alive? Redis replies PONG = Yes, I am alive. Like ping in network.
+# COMMENT: What is docker exec -it redis: -it = Interactive Terminal, so you can type commands inside Redis container.
+# COMMENT: Expected: PONG
+# COMMAND:
+# docker exec -it redis redis-cli ping
+
+# COMMENT: Command to set key in Redis.
+# COMMENT: What is SET: SET = Store. SET test_key "hello redis" = Store key test_key with value "hello redis". Key = Name, Value = Data. Like variable.
+# COMMAND:
+# docker exec -it redis redis-cli SET test_key "hello redis"
+
+# COMMENT: Command to get key from Redis.
+# COMMENT: What is GET: GET = Retrieve. GET test_key = Get value for key test_key. Should return "hello redis".
+# COMMAND:
+# docker exec -it redis redis-cli GET test_key
+
+========================================================================
+PART 6 - FINAL CHECKLIST - WHAT OUTPUT YOU SHOULD SEE
+========================================================================
+# COMMENT: If you followed all steps, you should see these 9 outputs. If any missing, go back to that step, do not skip.
+# 1. Browser http://localhost:3000 - Shows Customer Predictor V2, Form, Predict button, Green Box High Value on Predict.
+# 2. Browser http://localhost:8000/docs - Shows Swagger docs for Python.
+# 3. Browser http://localhost:8085 - Shows Kafka UI, Topics, customer-transactions, Messages.
+# 4. Terminal Python - Shows Model loaded successfully, Uvicorn running on 8000.
+# 5. Terminal Java - Shows Tomcat started on port 8080, Kafka message sent.
+# 6. Terminal Kafka Consumer - Shows Received Kafka message.
+# 7. PostgreSQL - SELECT * FROM customers shows Rahul, KafkaTest, FinalTest rows.
+# 8. Data files - customer_10000.csv 10001 lines, xgb_model.pkl exists.
+# 9. GitHub - Shows README Week 1 Complete.
+
+# COMMENT: End of file. Good luck Boss. One line at a time, one comment at a time, you will understand everything.
+# COMMENT: Next file to ask: Week 2 - Redis Caching + LSTM - With same every-line comment style.

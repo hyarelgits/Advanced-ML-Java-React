@@ -1,0 +1,599 @@
+CUSTOMER PREDICTOR V2 - HOW TO USE TERRAFORM + AWS + OPENAI - EVERY LINE COMMENTED
+Boss, This File Explains: Where Does Terraform Fit? Where Does AWS Fit? Where Does OpenAI Fit?
+Rule: Every Command Has Comment Above It. Every Code Line Has Comment Above It. Deepest Simple English.
+
+========================================================================
+PART 0 - BIG PICTURE IN KID WAY - 3 LAYERS
+========================================================================
+# COMMENT: Imagine you have a shop.
+# COMMENT: Yesterday your shop was on your laptop only. Only you can see it. If laptop off, shop closed. If laptop breaks, shop gone.
+# COMMENT: Now we want shop on Internet, open 24 hours, anyone can use, even if your laptop is off.
+# COMMENT: For that we need 3 things:
+
+# COMMENT: LAYER 1 - AWS = HOUSE
+# COMMENT: AWS = Amazon Web Services = Rent computer, database, storage on Amazon's big computers in Mumbai, Singapore, USA.
+# COMMENT: Why AWS: Your laptop is small, AWS computer is big, always ON, has backup, has security. If 1000 users come at once, AWS can handle, laptop cannot.
+# COMMENT: AWS Services We Will Use In This Project - 7 Services Only, Not All 200 AWS Services:
+# COMMENT: 1. EC2 = Virtual Computer in Cloud - Like your Ubuntu VM but on AWS, always ON. We will run Java + Python + React on EC2.
+# COMMENT: 2. RDS PostgreSQL = Database in Cloud - Like your laptop PostgreSQL but managed by AWS. AWS does backup, patching, restart. You only use it.
+# COMMENT: 3. S3 = Storage Bucket - Like Google Drive bucket. We store CSV files, model files xgb_model.pkl, and RAG documents (10 customer files) in S3.
+# COMMENT: 4. ECR = Elastic Container Registry - Like Docker Hub but private on AWS. We store Docker images of Java and Python here.
+# COMMENT: 5. ECS / EKS = Container Runner - ECS = Easy container runner. EKS = Kubernetes on AWS. For Week 1-2, use ECS (easy). For Week 4, use EKS (Kubernetes).
+# COMMENT: 6. CloudWatch = Monitoring - Like CCTV for AWS. It shows logs, CPU, memory, errors. If Java crashes, CloudWatch tells you.
+# COMMENT: 7. IAM = Identity and Access Management - Like Keys to House. Who can enter which room. Example: Java can read S3, but cannot delete S3. Python can read RDS, but cannot delete RDS.
+# COMMENT: 8. ALB = Application Load Balancer - Like Receptionist. When 1000 users come, ALB distributes them to 2-3 EC2 computers, not all to one, so no crash.
+
+# COMMENT: LAYER 2 - TERRAFORM = BLUEPRINT OF HOUSE
+# COMMENT: Terraform = Tool to write code that builds AWS house automatically.
+# COMMENT: Without Terraform: You go to AWS website, click 100 times: Create EC2, click Next, click Next, Create RDS, click Next, Create S3, click Next. Takes 2 hours, you will forget one click, you will make mistake, and next time you need same house for demo, you must click 100 times again.
+# COMMENT: With Terraform: You write one file main.tf with 200 lines. You run terraform apply. Terraform builds all 100 things in 5 minutes automatically, same every time, no mistake. If you want to delete house, run terraform destroy, it deletes all.
+# COMMENT: Terraform = Infrastructure as Code. Infrastructure = AWS things like EC2, RDS, S3. As Code = Write as code file, not manual clicking. So we can save code in GitHub, show in interview: I built infra with code.
+# COMMENT: Interview Line: I used Terraform to provision AWS infra - EC2, RDS, S3, ECS, ALB - With one command, reproducible, version controlled.
+
+# COMMENT: LAYER 3 - OPENAI = SMART MANAGER INSIDE HOUSE
+# COMMENT: OpenAI = Company that makes GPT models like GPT-4o-mini, GPT-4o. We use OpenAI API to make our project talk like human.
+# COMMENT: Without OpenAI: Your project says: Prediction: High Value, Confidence: 0.92. User does not understand: Why High Value? What to do next? Should I give discount or not?
+# COMMENT: With OpenAI: Your project says: Prediction: High Value, Confidence: 0.92. Reason: Rahul spent 20000 in 30 visits, trend is growing +300 per month, festival month. Recommended Action: Give 10% loyalty coupon, do not give 30% discount because he will buy anyway. Next Best Offer: Premium product. This is human language, manager can act immediately.
+# COMMENT: OpenAI does 3 jobs in this project:
+# COMMENT: Job 1 - Explain Prediction: XGBoost is black box, it says 0.92 but not why. OpenAI explains why in simple English + Hindi/Marathi if needed.
+# COMMENT: Job 2 - RAG Chatbot: User asks: What did Rahul buy in October? OpenAI reads 10 customer files from S3 + RDS data, and answers in human language. Without OpenAI, RAG would return raw text, not answer.
+# COMMENT: Job 3 - Generate Offer Email / WhatsApp Message: OpenAI writes personalized message: Hi Rahul, you are our top customer, here is 10% coupon for Diwali. Without OpenAI, you would write template message same for all, not personalized.
+# COMMENT: Important: We do NOT send customer data to OpenAI for training. We send only for this one prediction, OpenAI returns answer, does not store. Use GPT-4o-mini for cheap cost. GPT-4o-mini costs $0.15 per 1M tokens, very cheap for learning. GPT-4o costs $2.50 per 1M, 16x more expensive. For learning, always use gpt-4o-mini.
+
+========================================================================
+PART 1 - ARCHITECTURE DIAGRAM IN TEXT - HOW ALL 3 CONNECT
+========================================================================
+# COMMENT: Read diagram from left to right, like flow of water.
+# COMMENT: User -> React (EC2) -> Java (EC2) -> Python ML (ECS) -> XGBoost + OpenAI (API) -> RDS + S3 + Redis -> Back to User
+# COMMENT: Terraform builds all boxes below automatically.
+
+# [STRIPPED 70 bytes]
+# User Browser (Laptop / Mobile)
+#   |
+#   | 1. User fills form: Rahul, Age 30, Spend 20000, Visits 30
+#   v
+# React Frontend (On EC2 or S3 Static Hosting)
+#   |
+#   | 2. React calls POST /api/predict to Java
+#   v
+# Java Spring Boot (On EC2 / ECS)
+#   |
+#   | 3. Java does 3 things parallel:
+#   |    a) Save to RDS PostgreSQL (customers table)
+#   |    b) Send to Kafka topic customer-transactions
+#   |    c) Call Python ML Service
+#   v
+# Python FastAPI ML Service (On ECS)
+#   |
+#   | 4. Python does XGBoost prediction: High Value, 0.92
+#   | 5. Python calls OpenAI API with prompt: Explain this prediction + Suggest offer
+#   v
+# OpenAI GPT-4o-mini (OpenAI Cloud, Not AWS)
+#   |
+#   | 6. OpenAI returns: Reason + Offer + Email text in JSON
+#   v
+# Java Receives Python + OpenAI Result
+#   |
+#   | 7. Java saves prediction + OpenAI explanation to RDS (predictions table)
+#   | 8. Java saves OpenAI explanation to S3 (for audit)
+#   v
+# React Shows To User:
+#   Prediction: High Value (0.92)
+#   Reason: Growing trend, festival, high visits
+#   Offer: 10% Coupon
+#   Email: Hi Rahul...
+#   Chatbot: Ask any question about Rahul
+
+# COMMENT: Where is Terraform in diagram? Terraform is not in diagram flow, Terraform is builder that creates EC2, RDS, S3, ECS, ALB, IAM before diagram starts.
+# COMMENT: Like: Before shop opens, mason builds shop with blueprint. Terraform is mason, main.tf is blueprint, AWS is shop building.
+
+========================================================================
+PART 2 - TERRAFORM - EVERY LINE COMMENTED - DEEPEST
+========================================================================
+# [STRIPPED 70 bytes]
+# FILE: terraform/main.tf - Terraform Main File
+# [STRIPPED 70 bytes]
+# COMMENT: How to read Terraform: Every block starts with resource or variable or provider. Resource = One AWS thing to create.
+
+# COMMENT: Terraform block to define required providers.
+# COMMENT: What is terraform block: terraform = Settings for Terraform itself. Like settings of app.
+# COMMENT: What is required_providers: required_providers = List of providers Terraform needs to download. Provider = Plugin to talk to AWS. Without provider, Terraform cannot talk to AWS, like without SIM card phone cannot call.
+# CODE:
+terraform {
+
+# COMMENT: Inside terraform block - Required providers list.
+# CODE:
+  required_providers {
+
+# COMMENT: Inside required_providers - AWS provider definition.
+# COMMENT: What is aws: aws = Provider name, short name for Amazon Web Services.
+# COMMENT: What is source: source = Where to download provider from. hashicorp/aws = Official AWS provider by HashiCorp (company that made Terraform).
+# COMMENT: What is version: version = Which version of provider. ~> 5.0 means 5.x, any 5.0 to 5.99, but not 6.0. ~> means allow minor updates, not major, to avoid breaking.
+# CODE:
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.0"
+    }
+
+# COMMENT: Close required_providers block.
+# CODE:
+  }
+
+# COMMENT: Inside terraform block - Required Terraform version.
+# COMMENT: What is required_version: required_version = Which Terraform version needed. >= 1.5.0 means 1.5.0 or higher. If your Terraform is 1.0, it will error, you must upgrade.
+# CODE:
+  required_version = ">= 1.5.0"
+
+# COMMENT: Close terraform block.
+# CODE:
+}
+
+# COMMENT: Provider block for AWS.
+# COMMENT: What is provider: provider = Configuration for provider. Like login settings for AWS.
+# COMMENT: What is aws: aws = Provider name, same as above.
+# COMMENT: What is region: region = Which AWS data center location. ap-south-1 = Mumbai, India. Why Mumbai: Your users are in India, Mumbai is closest, fastest, lowest latency. If you choose us-east-1 (USA), data travels to USA and back, slow 300ms, Mumbai is 20ms.
+# COMMENT: What is profile: profile = AWS CLI profile name. default = Default profile from ~/.aws/credentials. If you have multiple AWS accounts, profile tells which account to use.
+# CODE:
+provider "aws" {
+  region  = "ap-south-1"
+  profile = "default"
+}
+
+# COMMENT: Variable for project name.
+# COMMENT: What is variable: variable = Placeholder, like blank in form. You define variable once, use many times. If you change project name, change in one place, not 50 places.
+# COMMENT: What is type: type = Data type. string = Text. Other types: number, bool, list.
+# COMMENT: What is default: default = Default value if user does not provide. Default here is customer-predictor-v2.
+# CODE:
+variable "project_name" {
+  type    = string
+  default = "customer-predictor-v2"
+}
+
+# COMMENT: Variable for environment.
+# COMMENT: Why: env = dev, staging, prod. Dev = Learning, small EC2 t3.micro free. Prod = Real, big EC2 t3.medium. By using variable, same code can build dev and prod with different sizes, just change env value.
+# CODE:
+variable "env" {
+  type    = string
+  default = "dev"
+}
+
+# COMMENT: Variable for DB password.
+# COMMENT: Why: Password must NOT be hard-coded in main.tf, because main.tf goes to GitHub, anyone can see password. So we define variable with sensitive = true, Terraform will hide it in logs.
+# COMMENT: What is sensitive: sensitive = true means Terraform will not show password in terminal output, it will show (sensitive value). For security.
+# COMMENT: What is default: No default, user must provide via -var or .tfvars file or env var. If no password, Terraform will ask.
+# CODE:
+variable "db_password" {
+  type      = string
+  sensitive = true
+}
+
+# COMMENT: Variable for OpenAI API key.
+# COMMENT: Why: OpenAI API key is secret, like password. Must be sensitive, must not be in GitHub. We pass via env var TF_VAR_openai_api_key, not in code.
+# CODE:
+variable "openai_api_key" {
+  type      = string
+  sensitive = true
+}
+
+# COMMENT: Resource to create S3 bucket for data + models + RAG files.
+# COMMENT: What is resource: resource = One AWS thing to create. Syntax: resource "type" "name" { ... }. Type = aws_s3_bucket, Name = data_bucket (your name for this resource in Terraform, not AWS name).
+# COMMENT: Why S3: To store CSV, xgb_model.pkl, RAG docs. S3 is cheap, 99.999999999% durable, never deletes unless you delete.
+# CODE:
+resource "aws_s3_bucket" "data_bucket" {
+
+# COMMENT: Inside S3 resource - Bucket name.
+# COMMENT: What is bucket: bucket = S3 bucket name, must be globally unique across all AWS users in world. You cannot use customer-predictor, someone already took it. So we use ${var.project_name}-${var.env}-data-2026-hyarel = customer-predictor-v2-dev-data-2026-hyarel, unique because has your name + year.
+# COMMENT: What is ${}: ${} = Interpolation, insert variable value inside string. Like f-string in Python. ${var.project_name} = Replace with value of variable project_name.
+# CODE:
+  bucket = "${var.project_name}-${var.env}-data-2026-hyarel"
+
+# COMMENT: Inside S3 resource - Tags.
+# COMMENT: What is tags: tags = Labels, like stickers on box. Tags help to find, filter, cost tracking. Example: All resources with Project=cusotmer-predictor-v2, you can see total cost in AWS Cost Explorer.
+# CODE:
+  tags = {
+    Name        = "${var.project_name}-data"
+    Project     = var.project_name
+    Environment = var.env
+  }
+
+# COMMENT: Close S3 bucket resource.
+# CODE:
+}
+
+# COMMENT: Resource to enable versioning on S3 bucket.
+# COMMENT: What is versioning: versioning = Keep old versions of file. If you upload xgb_model.pkl v1, then upload v2, S3 keeps both. If v2 is bad, you can restore v1. Without versioning, v2 overwrites v1, v1 lost forever.
+# CODE:
+resource "aws_s3_bucket_versioning" "data_versioning" {
+
+# COMMENT: Inside versioning - Which bucket to apply versioning to.
+# COMMENT: What is bucket: bucket = Reference to previous resource. aws_s3_bucket.data_bucket.id = ID of S3 bucket we just created. .id = Attribute of that resource. Terraform knows dependency: Create bucket first, then enable versioning.
+# CODE:
+  bucket = aws_s3_bucket.data_bucket.id
+
+# COMMENT: Inside versioning - Versioning configuration.
+# CODE:
+  versioning_configuration {
+
+# COMMENT: Inside versioning_configuration - Status Enabled.
+# COMMENT: What is status: status = Enabled or Suspended. Enabled = Turn ON versioning.
+# CODE:
+    status = "Enabled"
+
+# COMMENT: Close versioning_configuration.
+# CODE:
+  }
+
+# COMMENT: Close versioning resource.
+# CODE:
+}
+
+# COMMENT: Resource to create RDS PostgreSQL database.
+# COMMENT: Why RDS: RDS = Relational Database Service, managed PostgreSQL. AWS manages backup, patching, restart. You just use DB, not manage server.
+# COMMENT: What is aws_db_instance: aws_db_instance = RDS instance type in Terraform.
+# COMMENT: What is postgres_db: postgres_db = Your name for this resource in Terraform.
+# CODE:
+resource "aws_db_instance" "postgres_db" {
+
+# COMMENT: Inside RDS - Identifier = Name of RDS instance in AWS console. Must be unique in region.
+# CODE:
+  identifier = "${var.project_name}-${var.env}-db"
+
+# COMMENT: Inside RDS - Engine = Which database. postgres = PostgreSQL.
+# CODE:
+  engine = "postgres"
+
+# COMMENT: Inside RDS - Engine version = PostgreSQL version. 15.4 = PostgreSQL 15.4, same as your laptop 15, so no compatibility issue.
+# CODE:
+  engine_version = "15.4"
+
+# COMMENT: Inside RDS - Instance class = Size of DB computer. db.t3.micro = Smallest, free tier, 2 vCPU, 1 GB RAM. Good for dev/learning. For prod, use db.t3.medium or db.t3.large.
+# CODE:
+  instance_class = "db.t3.micro"
+
+# COMMENT: Inside RDS - Allocated storage = Disk size in GB. 20 = 20 GB disk. Enough for 10000 customers + predictions for 1 year.
+# CODE:
+  allocated_storage = 20
+
+# COMMENT: Inside RDS - DB name = Database name inside RDS. customerdb = Same as laptop DB name, so Java code does not need to change, just change host.
+# CODE:
+  db_name = "customerdb"
+
+# COMMENT: Inside RDS - Username = Master username. postgres = Same as laptop.
+# CODE:
+  username = "postgres"
+
+# COMMENT: Inside RDS - Password = From variable db_password, not hard-coded. Sensitive, hidden in logs.
+# CODE:
+  password = var.db_password
+
+# COMMENT: Inside RDS - Skip final snapshot = true for dev.
+# COMMENT: What is skip_final_snapshot: When you delete RDS, AWS normally takes final backup snapshot before deleting, to avoid data loss. For dev/learning, we set true = Skip final snapshot, delete quickly, no snapshot cost. For prod, set false = Always take final snapshot.
+# CODE:
+  skip_final_snapshot = true
+
+# COMMENT: Inside RDS - Publicly accessible = false for security.
+# COMMENT: Why false: RDS should NOT be open to whole Internet, only EC2 can access. If true, anyone on Internet can try to hack DB. False = Only inside VPC (private network) can access. For learning, if you set false, you cannot connect from laptop directly, you must connect via EC2 or via bastion. For first learning, you can set true temporarily, but remember to set false for prod.
+# CODE:
+  publicly_accessible = false
+
+# COMMENT: Inside RDS - Tags.
+# CODE:
+  tags = {
+    Name = "${var.project_name}-db"
+  }
+
+# COMMENT: Close RDS resource.
+# CODE:
+}
+
+# COMMENT: Resource to create EC2 instance for Java + React.
+# COMMENT: Why EC2: EC2 = Virtual computer in cloud. We run Java + React on it. Like your Ubuntu VM but on AWS, always ON.
+# COMMENT: What is aws_instance: aws_instance = EC2 instance in Terraform.
+# CODE:
+resource "aws_instance" "app_server" {
+
+# COMMENT: Inside EC2 - AMI = Amazon Machine Image = OS image. ami-0f5ee92e2d63afc18 = Ubuntu 22.04 in Mumbai region. AMI ID changes per region, so if you change region to Singapore, AMI ID will be different, you must find new AMI ID from AWS console.
+# COMMENT: Why Ubuntu 22.04: Same as your laptop Ubuntu, so same commands work, no learning new OS.
+# CODE:
+  ami = "ami-0f5ee92e2d63afc18"
+
+# COMMENT: Inside EC2 - Instance type = Size. t3.micro = Free tier, 2 vCPU, 1 GB RAM. Good for dev. For prod with 1000 users, use t3.medium (2 vCPU, 4 GB).
+# CODE:
+  instance_type = "t3.micro"
+
+# COMMENT: Inside EC2 - Key name = SSH key to login to EC2. my-key = Name of key pair you created in AWS console. Without key, you cannot SSH to EC2.
+# CODE:
+  key_name = "my-key"
+
+# COMMENT: Inside EC2 - User data = Script that runs automatically on first boot.
+# COMMENT: What is <<-EOF: <<-EOF = Heredoc, multi-line string. Everything between <<-EOF and EOF is script. Terraform sends this script to EC2, EC2 runs it on first boot.
+# COMMENT: What script does: apt update, install Java 17, Python, Docker, etc. Same commands you ran on laptop, but now automatically on EC2, no manual SSH needed.
+# COMMENT: Why user_data: If EC2 crashes and Terraform creates new EC2, new EC2 will auto-install everything, you do not need to SSH and install manually again. This is automation.
+# CODE:
+  user_data = <<-EOF
+              #!/bin/bash
+              sudo apt update
+              sudo apt install -y openjdk-17-jdk python3 python3-pip docker.io
+              echo "EC2 Setup Done - Java + Python Installed"
+              EOF
+
+# COMMENT: Inside EC2 - Tags.
+# CODE:
+  tags = {
+    Name = "${var.project_name}-app"
+  }
+
+# COMMENT: Close EC2 resource.
+# CODE:
+}
+
+# COMMENT: Output to show RDS endpoint after apply.
+# COMMENT: What is output: output = After Terraform finishes, show this value in terminal. Useful to know: What is RDS host? What is S3 bucket name? You copy this to Java .env file.
+# COMMENT: What is value: value = aws_db_instance.postgres_db.address = RDS address (host) like customer-predictor-v2-dev-db.xxxx.ap-south-1.rds.amazonaws.com. Java needs this host to connect.
+# CODE:
+output "rds_endpoint" {
+  value = aws_db_instance.postgres_db.address
+}
+
+# COMMENT: Output to show S3 bucket name.
+# CODE:
+output "s3_bucket_name" {
+  value = aws_s3_bucket.data_bucket.id
+}
+
+# COMMENT: Output to show EC2 public IP.
+# CODE:
+output "ec2_public_ip" {
+  value = aws_instance.app_server.public_ip
+}
+
+# [STRIPPED 70 bytes]
+# TERRAFORM COMMANDS - EVERY LINE COMMENTED
+# [STRIPPED 70 bytes]
+
+# COMMENT: Command to initialize Terraform.
+# COMMENT: What is terraform init: init = Initialize. It downloads AWS provider plugin, creates .terraform folder, creates .terraform.lock.hcl. Like npm install for Terraform.
+# COMMENT: Why: Without init, terraform plan/apply will say provider not found.
+# COMMAND:
+# terraform init
+
+# COMMENT: Command to format Terraform code.
+# COMMENT: What is fmt: fmt = Format. It auto-fixes indentation, spacing, alignment. Like Prettier for Terraform. Makes code neat for interview.
+# COMMAND:
+# terraform fmt
+
+# COMMENT: Command to validate Terraform code.
+# COMMENT: What is validate: validate = Check syntax. Does main.tf have any typo? Missing }? Wrong attribute name? It checks without talking to AWS, fast, free.
+# COMMAND:
+# terraform validate
+
+# COMMENT: Command to see plan.
+# COMMENT: What is plan: plan = Dry run. Terraform tells you: I will create 3 things: S3 bucket, RDS, EC2. It does NOT create yet, only shows plan. Like preview before printing.
+# COMMENT: Why: Always run plan before apply, to see if Terraform will create wrong thing or delete something important. In production, plan is mandatory, apply without plan is dangerous.
+# COMMAND:
+# terraform plan -var="db_password=postgres123" -var="openai_api_key=sk-xxxx"
+
+# COMMENT: Command to apply - Actually create AWS resources.
+# COMMENT: What is apply: apply = Create. It runs plan, asks Are you sure? Type yes, then creates S3, RDS, EC2 in AWS. Takes 5-10 minutes for RDS, 2 minutes for EC2, 30 seconds for S3.
+# COMMENT: What is -auto-approve: -auto-approve = Do not ask Are you sure?, automatically say Yes. For learning, ok. For prod, do NOT use -auto-approve, always manually type yes after reading plan.
+# COMMAND:
+# terraform apply -var="db_password=postgres123" -var="openai_api_key=sk-xxxx" -auto-approve
+
+# COMMENT: Command to see outputs after apply.
+# COMMENT: What is output: output = Show outputs defined above: rds_endpoint, s3_bucket_name, ec2_public_ip. Copy these to Java .env and Python .env.
+# COMMAND:
+# terraform output
+
+# COMMENT: Command to destroy - Delete all AWS resources.
+# COMMENT: What is destroy: destroy = Delete everything Terraform created. S3, RDS, EC2 all deleted. Use when demo over, to stop AWS billing. AWS charges per hour, if you forget to destroy, bill keeps increasing even if you are sleeping.
+# COMMENT: Why important: Many students forget destroy, get $200 bill. Always destroy after learning if not needed.
+# COMMAND:
+# terraform destroy -var="db_password=postgres123" -var="openai_api_key=sk-xxxx" -auto-approve
+
+# COMMENT: Command to check AWS cost.
+# COMMENT: What is aws: aws = AWS CLI. ce = Cost Explorer. get-cost-and-usage = API to get cost. TimePeriod = From 2026-12-01 to 2026-12-31. Granularity MONTHLY = Monthly total. Metrics = BlendedCost = Actual cost.
+# COMMENT: Why: Check daily cost, if cost > $5 per day for dev, something wrong, maybe you left big EC2 running.
+# COMMAND:
+# aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-31 --granularity MONTHLY --metrics BlendedCost
+
+========================================================================
+PART 3 - OPENAI - EVERY LINE COMMENTED - DEEPEST
+========================================================================
+# [STRIPPED 70 bytes]
+# FILE: python-ml-service/openai_service.py - OpenAI Service
+# [STRIPPED 70 bytes]
+# COMMENT: This file is new, separate from app.py. Why separate? Separation of Concerns: app.py handles API, openai_service.py handles OpenAI only. If OpenAI fails, app.py still works with fallback. If you put all in one file, file becomes 1000 lines, hard to read.
+
+# COMMENT: Import os.
+# COMMENT: Why: os to get OPENAI_API_KEY from env var. Key must NOT be hard-coded, must be in .env file.
+# CODE:
+import os
+
+# COMMENT: Import OpenAI client class.
+# COMMENT: Why: OpenAI = Official Python SDK from OpenAI. It handles HTTP, auth, retry, errors. Without SDK, you would need to write raw requests with headers manually, more code, more errors.
+# CODE:
+from openai import OpenAI
+
+# COMMENT: Import load_dotenv.
+# COMMENT: Why: To load .env file with OPENAI_API_KEY.
+# CODE:
+from dotenv import load_dotenv
+
+# COMMENT: Call load_dotenv to load .env.
+# CODE:
+load_dotenv()
+
+# COMMENT: Create OpenAI client object.
+# COMMENT: What is OpenAI(...): OpenAI = Class, (...) = Create object. api_key = os.getenv("OPENAI_API_KEY") = Get key from env. If key is None, client will error on first call, not on creation, so we must check key exists.
+# CODE:
+client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+
+# COMMENT: Define function explain_prediction.
+# COMMENT: What is def: def = Define function. explain_prediction = Function name. Parameters: name, age, spend, visits, tenure, prediction, confidence, trend = Inputs needed to explain.
+# COMMENT: Why function: Reusable, Java calls /predict, Python calls this function, gets explanation, returns to Java. One function, used for every customer.
+# CODE:
+def explain_prediction(name, age, spend, visits, tenure, prediction, confidence, trend):
+
+# COMMENT: Inside function - Try block.
+# COMMENT: Why try: OpenAI API can fail: No internet, API key wrong, rate limit, OpenAI server down. If we do not use try-except, whole /predict will crash when OpenAI fails. With try-except, if OpenAI fails, we return fallback explanation, user still gets prediction.
+# CODE:
+    try:
+
+# COMMENT: Inside try - Create prompt string using f-string.
+# COMMENT: What is prompt: prompt = Question to OpenAI. Like you ask teacher: Explain this prediction. Prompt must be clear, structured, with all data, and with instructions: Be simple, give reason, give offer, give email, return JSON.
+# COMMENT: What is f-string: f"""...""" = Multi-line f-string, allows variables inside {} and multi-line text. Triple quotes """ allow new lines.
+# COMMENT: Why we include all data: OpenAI does not know customer data unless we send it in prompt. We send name, age, spend, visits, tenure, prediction, confidence, trend. OpenAI uses this to generate personalized explanation, not generic.
+# COMMENT: Why we say Return ONLY JSON: If we do not say, OpenAI may return extra text like Sure, here is explanation... Then Python json.loads will fail because extra text is not valid JSON. So we force: Return ONLY JSON, no extra text.
+# CODE:
+        prompt = f"""
+        You are a smart shop manager. Explain customer prediction in simple English.
+        Customer: {name}, Age: {age}, Spend: {spend}, Visits: {visits}, Tenure: {tenure} months, Trend: {trend} per month.
+        ML Prediction: {prediction}, Confidence: {confidence}.
+        Tasks:
+        1. Give 2-3 reasons why this prediction is correct, in simple words.
+        2. Suggest one best offer: If High Value, give 10% loyalty coupon, do NOT give 30% discount. If Normal, give 20% first-purchase coupon to convert to High Value.
+        3. Write a short personalized WhatsApp message in friendly tone, max 2 lines.
+        Return ONLY JSON like this: {{"reasons": ["reason1","reason2"], "offer": "10% coupon", "whatsapp_message": "Hi Rahul..."}}
+        """
+
+# COMMENT: Inside try - Call OpenAI API.
+# COMMENT: What is client.chat.completions.create: client = OpenAI client object. chat = Chat API. completions = Completion (generate answer). create = Create new completion.
+# COMMENT: What is model: model = Which GPT model. gpt-4o-mini = Cheapest, fastest, good for explanation. For learning, always gpt-4o-mini, not gpt-4o (expensive) and not gpt-3.5 (old, less accurate).
+# COMMENT: What is messages: messages = List of messages to OpenAI. Each message has role and content. Role system = Instruction to AI, like You are shop manager. Role user = User question, here prompt. OpenAI reads system first, then user, then answers.
+# COMMENT: What is temperature: temperature = Creativity. 0.0 = Always same answer, deterministic, factual. 1.0 = Very creative, different every time, may hallucinate. For prediction explanation, we want factual, not creative, so 0.3 = Low creativity, mostly factual, slight variation.
+# COMMENT: What is max_tokens: max_tokens = Maximum length of answer. 500 tokens = About 375 words. Enough for reasons + offer + message. If max_tokens too low (50), answer will be cut in middle. If too high (4000), cost high, slow.
+# CODE:
+        response = client.chat.completions.create(model="gpt-4o-mini", messages=[{"role": "system", "content": "You are a helpful shop manager. Always return valid JSON only."}, {"role": "user", "content": prompt}], temperature=0.3, max_tokens=500)
+
+# COMMENT: Inside try - Extract text from OpenAI response.
+# COMMENT: What is response.choices[0]: choices = List of answers. OpenAI returns 1 choice by default. [0] = First choice.
+# COMMENT: What is .message.content: message = Message object. content = Actual text answer, like {"reasons": [...]} JSON string.
+# COMMENT: What is .strip(): strip = Remove extra spaces, new lines at start and end. To make JSON parsing easier.
+# CODE:
+        text = response.choices[0].message.content.strip()
+
+# COMMENT: Inside try - Import json library inside function.
+# COMMENT: Why import inside: json is standard library, we can import at top also, but here we import inside to show: json is used only here, not elsewhere. Both ways ok.
+# CODE:
+        import json
+
+# COMMENT: Inside try - Parse JSON string to Python dictionary.
+# COMMENT: What is json.loads: loads = Load String. It converts JSON string '{"reasons": [...]}' to Python dict {'reasons': [...]}. Now we can access result["reasons"], result["offer"].
+# CODE:
+        result = json.loads(text)
+
+# COMMENT: Inside try - Return result dictionary.
+# CODE:
+        return result
+
+# COMMENT: Except block - If OpenAI fails, catch exception.
+# CODE:
+    except Exception as e:
+
+# COMMENT: Inside except - Print error for debugging.
+# CODE:
+        print(f"OpenAI failed: {e} - Using fallback explanation")
+
+# COMMENT: Inside except - Return fallback dictionary with same structure as OpenAI result.
+# COMMENT: Why same structure: Java expects result with reasons, offer, whatsapp_message. If OpenAI fails and we return different structure, Java will crash with KeyError: reasons not found. So fallback must have SAME keys: reasons, offer, whatsapp_message. This is called Contract: OpenAI and Fallback must return same shape.
+# COMMENT: What is fallback logic: If prediction is High Value, reasons = High spend + High visits + Growing trend. Offer = 10% loyalty coupon. If Normal, reasons = Low spend, offer = 20% coupon. Simple rule, no AI, but still useful.
+# CODE:
+        if prediction == "High Value":
+            return {"reasons": ["High spend and high visits", "Growing trend, customer is loyal"], "offer": "10% loyalty coupon", "whatsapp_message": f"Hi {name}, you are our top customer! Here is 10% coupon for you."}
+        else:
+            return {"reasons": ["Low spend or low visits", "Needs more engagement"], "offer": "20% first-purchase coupon", "whatsapp_message": f"Hi {name}, we miss you! Here is 20% coupon to come back."}
+
+# COMMENT: Define function chatbot_answer.
+# COMMENT: Why second function: chatbot_answer is for RAG Chatbot. User asks question: What did Rahul buy? This function takes question + context (data from RDS + S3) + calls OpenAI to answer in human language.
+# COMMENT: Parameters: question = User question, context = Data from DB/S3, like Rahul bought 20000, visits 30, last 6 months [1000,2000...]
+# CODE:
+def chatbot_answer(question, context):
+
+# COMMENT: Inside function - Try block.
+# CODE:
+    try:
+
+# COMMENT: Inside try - Create prompt for chatbot.
+# COMMENT: Why prompt includes context: OpenAI does not know your DB. If you ask OpenAI: What did Rahul buy? Without context, OpenAI will hallucinate, invent fake answer. If you give context: Rahul bought 20000, OpenAI will use context to answer correctly. This is RAG: Retrieval (get context from DB) + Augmentation (add context to prompt) + Generation (OpenAI generates answer).
+# CODE:
+        prompt = f"Answer based ONLY on this context, do not invent: Context: {context}. Question: {question}. If context does not have answer, say I don't know from data."
+
+# COMMENT: Inside try - Call OpenAI API for chatbot.
+# COMMENT: Why temperature 0.2: For chatbot, we want even more factual, less creative, to avoid hallucination. 0.2 is lower than 0.3 for explanation.
+# CODE:
+        response = client.chat.completions.create(model="gpt-4o-mini", messages=[{"role": "system", "content": "You are a helpful assistant. Answer only from context."}, {"role": "user", "content": prompt}], temperature=0.2, max_tokens=300)
+
+# COMMENT: Inside try - Return OpenAI answer text.
+# CODE:
+        return response.choices[0].message.content.strip()
+
+# COMMENT: Except block - If OpenAI fails, return fallback message.
+# CODE:
+    except Exception as e:
+
+# COMMENT: Inside except - Return fallback message.
+# CODE:
+        return f"Chatbot temporarily unavailable: {e}. Please try again."
+
+# [STRIPPED 70 bytes]
+# HOW TO UPDATE app.py TO USE OPENAI - EVERY LINE COMMENTED
+# [STRIPPED 70 bytes]
+
+# COMMENT: Import explain_prediction from openai_service.
+# COMMENT: Why: app.py needs to use function from openai_service.py. Import brings function into app.py.
+# CODE:
+# from openai_service import explain_prediction, chatbot_answer
+
+# COMMENT: Inside predict function, after ML prediction, call OpenAI.
+# COMMENT: Why: ML gives prediction, OpenAI gives explanation. We call OpenAI after ML, because OpenAI needs prediction as input.
+# CODE:
+# ai = explain_prediction(req.name if hasattr(req, 'name') else "Customer", req.age, req.spend, req.visits, req.tenure_months, pred_label, round(confidence, 2), 100.0)
+
+# COMMENT: Return ML + OpenAI together.
+# COMMENT: Why: Java expects both. If we return only ML, React will not show explanation. So return dict with prediction, confidence, ai_explanation.
+# CODE:
+# return {"prediction": pred_label, "confidence": round(confidence, 2), "model": "xgboost + gpt-4o-mini", "ai_explanation": ai}
+
+# [STRIPPED 70 bytes]
+# .env FILE - EVERY LINE COMMENTED - FOR AWS + OPENAI
+# [STRIPPED 70 bytes]
+
+# COMMENT: .env file is secret file, never push to GitHub. Add .env to .gitignore.
+# COMMENT: Each line is KEY=VALUE. KEY is name, VALUE is value. No spaces around =.
+# CODE EXAMPLE - DO NOT COPY REAL KEY, USE YOUR OWN:
+# DB_HOST=customer-predictor-v2-dev-db.xxxx.ap-south-1.rds.amazonaws.com
+# COMMENT: DB_HOST = RDS endpoint from terraform output. Not localhost, because DB is now on AWS, not laptop.
+# DB_PORT=5432
+# COMMENT: DB_PORT = PostgreSQL port, always 5432.
+# DB_NAME=customerdb
+# COMMENT: DB_NAME = Same as laptop.
+# DB_USER=postgres
+# DB_PASSWORD=postgres123
+# COMMENT: DB_PASSWORD = Same as Terraform var db_password. Must match, else connection fails.
+# OPENAI_API_KEY=sk-proj-xxxxxxxxxxxxxxxx
+# COMMENT: OPENAI_API_KEY = Your OpenAI key from https://platform.openai.com/api-keys. Starts with sk-proj-. Never share, never push to GitHub. If leaked, someone can use your money.
+# AWS_ACCESS_KEY_ID=AKIAxxxx
+# COMMENT: AWS_ACCESS_KEY_ID = AWS access key from IAM console. Like username for AWS CLI.
+# AWS_SECRET_ACCESS_KEY=xxxx
+# COMMENT: AWS_SECRET_ACCESS_KEY = AWS secret key, like password. Never share.
+# AWS_REGION=ap-south-1
+# COMMENT: AWS_REGION = Mumbai, same as Terraform provider region.
+
+# [STRIPPED 70 bytes]
+# COST - HOW MUCH WILL THIS COST - DEEPEST EXPLANATION
+# [STRIPPED 70 bytes]
+# COMMENT: AWS Free Tier: For first 12 months, t3.micro EC2 free 750 hours/month (enough for 1 EC2 always ON), RDS t3.micro free 750 hours/month, S3 5 GB free, CloudWatch free. So for learning, cost is $0 if you use t3.micro and destroy after demo.
+# COMMENT: If you forget destroy and leave t3.medium running for 1 month: EC2 t3.medium = $30/month, RDS t3.medium = $50/month, Total $80/month. So always use t3.micro for dev, destroy after demo.
+# COMMENT: OpenAI Cost: gpt-4o-mini: Input $0.15 per 1M tokens, Output $0.60 per 1M tokens. One prediction explanation uses ~300 input tokens + 200 output tokens = 500 tokens total = Cost $0.00007 = 0.007 paisa. 1000 predictions = $0.07 = 6 rupees. Very cheap. So you can do 10000 predictions for 60 rupees.
+# COMMENT: If you use gpt-4o (not mini) for 1000 predictions: Cost $1.20 = 100 rupees, 16x more. So for learning, always mini.
+# COMMENT: How to set OpenAI spending limit: Go to platform.openai.com -> Billing -> Usage limits -> Set Hard limit $5/month. If you reach $5, OpenAI stops, no surprise bill. Very important, set limit on Day 1.
+
+# [STRIPPED 70 bytes]
+# INTERVIEW LINES - WHAT TO SAY IN INTERVIEW ABOUT TERRAFORM + AWS + OPENAI
+# [STRIPPED 70 bytes]
+# COMMENT: Interviewer will ask: How did you deploy? Answer: I used Terraform to provision AWS infra - EC2, RDS, S3, ECS, ALB - With one command terraform apply, reproducible, version controlled in GitHub, no manual clicking. I used t3.micro for dev to stay in free tier, and terraform destroy to stop billing.
+# COMMENT: Interviewer will ask: How did you use OpenAI? Answer: I used OpenAI GPT-4o-mini to explain XGBoost predictions in human language, generate personalized offers, and power RAG chatbot. I used temperature 0.3 for factual answers, max_tokens 500 to control cost, and fallback rule if OpenAI fails, so system never crashes. I set $5 spending limit.
+# COMMENT: Interviewer will ask: How did you handle secrets? Answer: I never hard-coded DB password or OpenAI key in code. I used .env file + Terraform variables with sensitive=true, and .gitignore to prevent pushing .env to GitHub. In production, I would use AWS Secrets Manager.
+# COMMENT: Interviewer will ask: What if OpenAI is down? Answer: I have try-except fallback. If OpenAI fails, system returns rule-based explanation with same JSON structure, so frontend does not break. User still gets prediction + offer.
+
+# COMMENT: End of file. Next step: Do you want me to make Terraform main.tf file ready to copy-paste, and openai_service.py file ready to copy-paste, with same every-line comment style?

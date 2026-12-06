@@ -1,0 +1,374 @@
+ADVANCED ML + PLATFORM ROADMAP - 7 WEEKS
+Project: Customer Predictor V2 - From Intermediate To Advanced
+Base: Your Completed Project - React + CSS -> Java Spring Boot -> Python FastAPI XGBoost -> PostgreSQL + ChromaDB + LangChain + LangGraph + MCP
+Rule: Same Project, Same GitHub Repo, Add One Dot Every Week. No New Project.
+Time: 4 Hours Per Day For Startup / Learning - 28 Hours Per Week
+Goal: From 95% Demo To 95% Production + Solution Architect Interview Ready
+
+========================================================================
+HOW THIS ROADMAP WORKS - READ FIRST - 5 MINUTES
+========================================================================
+You have 2 tracks every week. Platform Track = Body. ML Track = Brain.
+Both tracks advance together on SAME project.
+Week 1 Platform Dot connects to Week 1 ML Dot. Week 2 builds on Week 1. No jump.
+If you miss Week 1, do not start Week 2. Complete Week 1, commit to GitHub, then Week 2.
+
+Your GitHub Repo Structure After 7 Weeks - Final:
+customer-predictor-advanced/
+  react-frontend/ - React + CSS - Live Graph, Chat, Dashboard
+  java-backend/ - Spring Boot - API, Security, Kafka Producer, Gateway
+  python-ml-service/ - FastAPI - XGBoost, LSTM, Transformer, RAG, MCP, LangGraph
+  kafka/ - docker-compose Kafka + Zookeeper
+  k8s/ - Helm Charts, Argo CD YAML, Kubernetes Deployments
+  mlops/ - MLflow, Feast Feature Store, Drift Check, Retraining Script
+  data/ - 10000 Rows CSV, Feature Engineering Script
+  docs/ - Architecture Diagram, README, Interview Notes
+
+Tools You Will Use - All Small Case In Notes:
+Platform: kafka, redis, docker, kubernetes, helm, argo cd, terraform, prometheus, grafana, jenkins, github actions
+ML: python, pandas, polars, scikit-learn, xgboost, lightgbm, catboost, optuna, shap, pytorch, tensorflow, feast, mlflow
+GenAI: langchain, langgraph, chromadb, faiss, sentence-transformers, ollama, hugging face, mcp
+Backend: java, spring boot, fastapi, postgresql, redis
+Frontend: react, css, javascript
+
+========================================================================
+WEEK 1 - REAL-TIME STREAMING + REAL DATA + FEATURE ENGINEERING
+Platform Dot 2: Kafka Streaming | ML Dot 1: 10000 Rows + Feature Engineering
+Interview Coverage: What is Kafka? Why Kafka over REST? What is Feature Engineering?
+========================================================================
+GOAL OF WEEK 1:
+Old: User clicks Predict -> Java -> Python -> Predict -> Save -> React shows.
+New: User adds transaction -> Java sends to Kafka -> Python consumes automatically -> Predict -> Save -> React updates live in 2 seconds without clicking Predict.
+And: Data grows from 20 rows to 10000 rows. Model learns real patterns, not memorization.
+
+DAY 1-2 - PLATFORM - KAFKA SETUP:
+Step 1: Install Kafka locally on Ubuntu VM - Use docker compose - File: kafka/docker-compose.yml
+  Services: zookeeper:2181, kafka:9092, kafka-ui:8080 for viewing topics
+Step 2: Create Topic: customer-transactions - Partitions 3, Replication 1 for local
+  Command: kafka-topics.sh --create --topic customer-transactions --bootstrap-server localhost:9092 --partitions 3
+Step 3: Java - Producer - Add dependency: spring-kafka in pom.xml
+  File: java-backend/src/main/java/com/customer/service/KafkaProducerService.java
+  Function: When new customer added via POST /api/customers, send JSON to topic customer-transactions
+  Code Idea: kafkaTemplate.send("customer-transactions", customerJson)
+Step 4: Python - Consumer - Add library: kafka-python or confluent-kafka
+  File: python-ml-service/kafka_consumer.py
+  Function: Loop forever, listen to topic, for each message: Parse JSON -> Run XGBoost Predict -> Save to PostgreSQL -> Publish result to topic prediction-results
+Step 5: React - Live Update - Use polling every 2 seconds OR WebSocket
+  Simple Way: useEffect + setInterval 2000ms, call GET /api/customers/latest, update graph
+  Advanced Way: WebSocket - Java sends push to React when new prediction arrives
+Test: Add 1 customer in React -> Check Kafka UI - Message in topic -> Check Python logs - Consumed -> Check React - New prediction appears in 2 sec without refresh. If not, check: Kafka running? Topic name same? JSON format same?
+Interview Questions Covered: Kafka Producer vs Consumer, Topic, Partition, Offset, Why Kafka is better for high volume than REST polling, At-least-once vs Exactly-once.
+
+DAY 3-5 - ML - 10000 ROWS + FEATURE ENGINEERING:
+Step 1: Generate 10000 Rows Synthetic Data - File: data/generate_data.py
+  Columns: customer_id, age, city (Pune, Mumbai, Nashik, Delhi), spend, visits, tenure_months, date, payment_mode (UPI, Cash, Card), last_6_months_spend_list
+  Logic: Age 18-65, Spend 100-50000, Visits 1-50, Tenure 1-60 months, Add Festival effect: If month = 10 (Diwali) spend * 1.5, If month = 12 spend * 1.3
+Step 2: Feature Engineering - File: data/feature_engineering.py - Comment on every line
+  New Features To Create:
+    avg_spend_per_visit = spend / visits
+    spend_per_month = spend / tenure_months
+    is_high_visits = 1 if visits > 20 else 0
+    month = date.month, weekday = date.weekday, is_weekend = 1 if weekday >=5 else 0, is_festival_month = 1 if month in [10,11,12] else 0
+    trend_6_month = (last_month_spend - first_month_spend) / 6 - If positive, customer growing
+    last_6_avg = average of last 6 months list, last_6_max, last_6_min
+  Why: Model learns pattern, not raw numbers. Feature Engineering is 70% of ML.
+Step 3: Data Cleaning Pipeline - Use sklearn Pipeline: SimpleImputer + StandardScaler + OneHotEncoder for city, payment_mode
+Step 4: Train XGBoost Again On 10000 Rows - Compare Old vs New
+  Old: 20 rows - Accuracy looks 100% but fake - Overfitting
+  New: 10000 rows - Train 8000, Test 2000 - Accuracy 88-94% - Real, trustworthy
+  Use: train_test_split, Optuna 20 trials, MLflow log params, metrics, model
+Step 5: SHAP Again On New Model - Which feature is most important? Expect: trend_6_month and avg_spend_per_visit become top, not just spend. Save SHAP plot.
+Test: Run python generate_data.py -> Check 10000 rows CSV -> Run feature_engineering.py -> Check new columns exist -> Run train.py -> Check MLflow UI shows new run with accuracy.
+Interview Questions Covered: What is Feature Engineering? Why 20 rows is overfitting? What is Train-Test Split? What is Pipeline? Why OneHot for City? What is SHAP?
+
+WEEK 1 OUTPUT - COMMIT TO GITHUB:
+- Kafka working end-to-end
+- data/customer_10000.csv
+- data/feature_engineering.py
+- ML accuracy on 10000 rows in README - Example: XGBoost Accuracy 92.5% on 2000 test rows
+- Screenshot: Kafka UI showing topic + React live update
+
+========================================================================
+WEEK 2 - SPEED + SEQUENCE - CACHING + LSTM
+Platform Dot 3: Redis Caching | ML Dot 2: LSTM Time-Series Deep Learning
+Interview Coverage: What is Redis? Cache Hit vs Miss? What is LSTM? Why LSTM over XGBoost for sequence?
+========================================================================
+GOAL OF WEEK 2:
+Old: Same RAG question asked 100 times = LLM called 100 times = Cost high, Slow 3 sec.
+New: First time LLM called, answer saved in Redis for 10 minutes. Next 99 times answer in 0.1 sec, cost 0.
+And: Model can now see sequence - Last 6 months spend trend - Not just 1 row.
+
+DAY 1-2 - PLATFORM - REDIS:
+Step 1: Add Redis to docker compose - redis:6379
+Step 2: Java - Cache Customer Prediction - Use Spring Cache or RedisTemplate
+  Logic: Key = customer_id + "_" + age + "_" + spend - If key exists in Redis, return cached prediction, no call to Python. If not, call Python, save result in Redis with TTL 600 seconds (10 min).
+Step 3: Python - Cache RAG Answer - Use redis-py library
+  Logic: Key = hash(question) - If key exists, return cached answer + source. If not, run ChromaDB + LLM, save answer in Redis TTL 600.
+Step 4: React - Show Cache Badge - If response header X-Cache = HIT, show green badge "Cached - 0.1 sec". If MISS, show orange "Fresh - 1.2 sec".
+Test: Ask same RAG question twice - First time 1.2 sec MISS, Second time 0.1 sec HIT - Check Redis CLI: KEYS * shows keys.
+Interview: What is Redis? In-memory vs Disk? TTL? Cache Hit vs Miss? Why Redis for LLM cost saving? Cache Stampede?
+
+DAY 3-5 - ML - LSTM:
+Step 1: Prepare Sequence Data - File: ml/lstm_data.py
+  For each customer, create sequence: [month1_spend, month2_spend, month3, month4, month5, month6] -> Label: Next month High Value or Not, Next month spend value
+  Shape: (10000, 6, 1) - 10000 customers, 6 timesteps, 1 feature
+Step 2: Build LSTM Model - File: ml/lstm_model.py - Use PyTorch or TensorFlow/Keras
+  Architecture: Input (6,1) -> LSTM 64 units -> Dropout 0.2 -> Dense 32 -> Dense 1 (Sigmoid for classification) OR Dense 1 Linear for regression spend prediction
+  Train: Epochs 20, Batch 32, Optimizer Adam, Loss Binary Crossentropy
+Step 3: Compare Models - Create table:
+  XGBoost: Accuracy 92.5%, Cannot see trend, Fast training
+  LSTM: Accuracy 90-93% on sequence, Can see trend, Needs more data, Slower training
+  Decision: Use Ensemble - XGBoost + LSTM average = Better than both alone - This is Advanced Ensemble
+Step 4: Save LSTM Model - Save as lstm_model.pt or .h5, Load in FastAPI - Endpoint: POST /predict-lstm - Input: 6 months list, Output: Next month prediction + Confidence
+Step 5: React - Add Tab: LSTM Prediction - User enters 6 months spend, React calls /predict-lstm, shows graph of 6 months + Predicted 7th month in different color.
+Test: Input sequence increasing: 500,800,1200,1800,2500,3000 -> LSTM should predict High Value + Next spend ~3800. Input decreasing: 3000,2500,1800,1200,800,500 -> Predict Churn Risk.
+Interview: What is LSTM? What is Vanishing Gradient? What is Sequence? Why LSTM for Nifty also? What is Dropout? What is Ensemble?
+
+WEEK 2 OUTPUT:
+- Redis HIT/MISS working, Cost saving shown in README: 100 questions cost Rs 40 without cache, Rs 0.40 with cache - 99% saving
+- LSTM model + Comparison table XGBoost vs LSTM
+- React LSTM tab screenshot
+
+========================================================================
+WEEK 3 - SECURITY + MODERN ML
+Platform Dot 4: JWT + Spring Security | ML Dot 3: Transformer + AutoML
+Interview Coverage: What is JWT? How Auth works? What is Transformer? What is Attention? What is AutoML?
+========================================================================
+GOAL OF WEEK 3:
+Old: Anyone can open React and see all customers - No login.
+New: Login with JWT - User A sees only his customers, Admin sees all. Token expires in 1 hour.
+And: Model is not manually chosen - AutoML tries 20 models and picks best.
+
+DAY 1-2 - PLATFORM - JWT:
+Step 1: Add Spring Security + JWT dependency in Java pom.xml - spring-boot-starter-security, jjwt
+Step 2: Create Users Table in PostgreSQL: users (id, username, password_hash, role USER/ADMIN)
+  Password Hash: Use BCrypt - Never store plain password - Interview must-know
+Step 3: Login Flow: POST /api/auth/login - Input username/password -> Check BCrypt -> If correct, generate JWT token with username + role + expiry 1 hour -> Return token to React
+Step 4: React - Save token in localStorage, Send token in header: Authorization: Bearer <token> for every API call
+Step 5: Java Filter - JwtFilter checks token for every request except /api/auth/login - If token expired or invalid, return 401 Unauthorized - If role USER, filter query: WHERE created_by = username - If ADMIN, no filter
+Test: Login as user1 -> See only user1 customers. Login as admin -> See all. Try API without token -> 401. Try with expired token -> 401.
+Interview: What is JWT? Header.Payload.Signature? Why JWT over Session? What is BCrypt? What is 401 vs 403? What is Role-Based Access?
+
+DAY 3-5 - ML - TRANSFORMER + AUTOML:
+Step 1: Build FT-Transformer for Tabular Data - Use PyTorch TabNet or pytorch-tabnet library OR simple Transformer
+  Idea: Each feature (age, spend, visits) becomes a token - Transformer Attention learns which feature interacts with which - Example: Age + Spend together is more important than alone
+Step 2: Build AutoML - File: ml/automl.py - Use Optuna + MLflow
+  Loop: Try XGBoost, LightGBM, CatBoost, Random Forest, Logistic Regression - Each with Optuna 10 trials - Log all to MLflow - Pick best by F1-Score, not just Accuracy
+  Output: Best Model Name + Best Params + Best F1 - Save best model as best_model.pkl
+Step 3: Compare 3 Models: XGBoost vs LSTM vs Transformer - Table in README
+  Example: XGBoost 92.5% F1 0.91, LSTM 91.8% F1 0.90, Transformer 93.2% F1 0.92 - Transformer wins slightly on 10000 rows, but needs more time
+Step 4: FastAPI - Endpoint: POST /predict-auto - Uses best_model.pkl from AutoML - No hard-coded model name
+Test: Run automl.py -> Check MLflow shows 5 models compared -> Check best model saved -> Call /predict-auto -> Works
+Interview: What is Transformer? What is Attention? What is AutoML? Why F1 over Accuracy for imbalanced data? What is TabNet?
+
+WEEK 3 OUTPUT:
+- Login page screenshot - User vs Admin view different
+- AutoML comparison table + Best model saved
+- Security: No password in GitHub, BCrypt used
+
+========================================================================
+WEEK 4 - DEPLOYMENT + HIDDEN GROUPS
+Platform Dot 5: Docker + Kubernetes + Argo CD + Terraform | ML Dot 4: Clustering + Anomaly
+Interview Coverage: Docker vs VM? K8s Pod vs Deployment? What is GitOps? What is K-Means? What is Anomaly?
+========================================================================
+GOAL OF WEEK 4:
+Old: Run 6 terminals manually - PostgreSQL, Kafka, Redis, Java, Python, React - If laptop restarts, all gone.
+New: One command docker compose up starts all 6 - Then Kubernetes deploys to cloud - Argo CD auto-deploys when GitHub code changes.
+And: Model finds hidden groups you never told it - And finds fraud.
+
+DAY 1-3 - PLATFORM - DOCKER + K8S:
+Step 1: Dockerfile for Each Service:
+  java-backend/Dockerfile - FROM openjdk:17, COPY jar, EXPOSE 8080
+  python-ml-service/Dockerfile - FROM python:3.10, COPY requirements, EXPOSE 8000
+  react-frontend/Dockerfile - FROM node:18, BUILD, NGINX serve, EXPOSE 3000
+Step 2: docker-compose.yml - All 6 services: postgres:5432, kafka:9092, redis:6379, java:8080, python:8000, react:3000 - Depends_on, Environment variables from .env file - Never commit .env to GitHub, use .env.example
+Step 3: Kubernetes - Helm Chart - k8s/helm/customer-predictor/ - values.yaml, deployment.yaml, service.yaml, ingress.yaml for each service
+  Concepts: Pod, Deployment, Service, ConfigMap, Secret, Ingress
+Step 4: Argo CD - GitOps - Install Argo CD on local Kind cluster OR EKS - Create Application pointing to GitHub k8s/ folder - When you push new code to GitHub, Argo CD auto-syncs to K8s - No manual kubectl apply
+Step 5: Terraform - Optional - terraform/main.tf - Provision EKS cluster + RDS PostgreSQL + S3 - Infrastructure as Code
+Test: docker compose down - docker compose up --build - Open React localhost:3000 - Works without running any terminal manually - Then kubectl get pods - All Running
+Interview: Docker vs VM? What is Image vs Container? What is K8s Pod? What is Helm? What is GitOps? What is Argo CD Sync? What is Terraform State?
+
+DAY 4-5 - ML - CLUSTERING + ANOMALY:
+Step 1: K-Means Clustering - File: ml/clustering.py - Use sklearn KMeans n_clusters=4, features: age, spend, visits, tenure
+  Output Groups: Cluster 0: Young Low Spend, Cluster 1: Mid Growing, Cluster 2: VIP High Spend, Cluster 3: Churn Risk Low Visits - Plot with matplotlib, save cluster_plot.png
+  Use Elbow Method to choose K=4 - Plot inertia vs K
+Step 2: DBSCAN - Alternative clustering - Finds outliers as noise - Compare K-Means vs DBSCAN
+Step 3: Anomaly Detection - Isolation Forest - File: ml/anomaly.py - Train on normal spend, Predict anomaly for new transaction
+  Example: Customer normal spend 500, new transaction 50000 -> Anomaly Score -0.8 -> Alert "Fraud Check"
+  React: Add Red Alert Box: "Anomaly Detected - Transaction 50000 is 100x normal - Check?"
+Step 4: FastAPI Endpoints: POST /cluster - Input customer, Output cluster name + Group description, POST /anomaly-check - Input transaction, Output anomaly Yes/No + Score
+Test: Run clustering.py -> Check 4 groups plot -> Run anomaly.py -> Test normal vs fraud transaction -> Check React alert
+Interview: What is K-Means? What is Elbow Method? What is DBSCAN? What is Isolation Forest? What is Unsupervised vs Supervised? How to detect fraud?
+
+WEEK 4 OUTPUT:
+- docker compose up works - 1 command starts all
+- K8s pods screenshot + Argo CD sync screenshot
+- Cluster plot + Anomaly alert screenshot in README
+
+========================================================================
+WEEK 5 - OBSERVABILITY + RECOMMENDATION
+Platform Dot 6: Prometheus + Grafana + LangSmith | ML Dot 5: Recommendation + Hybrid RAG + Graph RAG
+Interview Coverage: What is Prometheus? What is Grafana? What is Recommendation? What is Hybrid RAG?
+========================================================================
+GOAL OF WEEK 5:
+Old: If model is slow, you don't know. If RAG hallucinates, you don't know.
+New: Dashboard shows: Model latency, Accuracy, Cost, RAG confidence - All live.
+And: App does not just predict, it recommends: "Give this customer Premium Plan + 10% Discount"
+
+DAY 1-2 - PLATFORM - OBSERVABILITY:
+Step 1: Prometheus + Grafana in docker compose - prometheus:9090, grafana:3001
+Step 2: Java - Micrometer - Expose /actuator/prometheus - Metrics: http_requests_total, jvm_memory, prediction_latency
+Step 3: Python - prometheus_client - Expose /metrics - Metrics: ml_prediction_count, ml_prediction_latency_seconds, rag_cost_per_query
+Step 4: Grafana Dashboard - Create 4 panels: 1) Prediction Count per Minute, 2) Latency P95, 3) Error Rate, 4) RAG Cost per Day
+Step 5: LangSmith - For LangGraph - Set env LANGCHAIN_TRACING_V2=true, LANGCHAIN_API_KEY - Every LangGraph run traced: Retrieve -> Check -> Answer - See latency per node, token count, cost
+Step 6: MLflow - Already have - Add Drift Check - Every day compare new data distribution vs training data - If drift > 20%, show warning in Grafana
+Test: Make 10 predictions -> Check Grafana - Count 10, Latency graph updates -> Check LangSmith - Trace shows 3 nodes
+Interview: What is Prometheus? Pull vs Push? What is Grafana? What is P95 latency? What is LangSmith? What is Observability vs Monitoring?
+
+DAY 3-5 - ML - RECOMMENDATION + HYBRID RAG:
+Step 1: Recommendation System - File: ml/recommend.py
+  Content-Based: If customer Cluster = VIP + City = Pune + Payment = UPI, Recommend: Premium Plan, VIP Lounge, Early Access
+  Collaborative: If Customer A similar to Customer B (Cosine Similarity on spend, visits), and B bought Product X, Recommend X to A
+  Output: Top 3 recommendations + Reason: "Because similar customers bought..."
+Step 2: Hybrid RAG - Upgrade ChromaDB RAG
+  Old: Only Vector Search - Good for meaning, bad for exact keyword like "Rahul" or "Pune"
+  New: Hybrid = Vector (ChromaDB) + Keyword (BM25) + Re-ranking (Cross-Encoder) - Combine scores, pick top 3, re-rank by relevance
+  Test: Question "What to offer to Rahul from Pune?" - Old RAG may miss Rahul, Hybrid finds Rahul document by keyword + Vector
+Step 3: Graph RAG - Build Graph: Customer -> Bought -> Item -> Category - Use NetworkX or Neo4j - Query: "What did customers who bought Rice also buy?" - Answer: Dal + Oil - Graph shows relation better than vector
+Step 4: FastAPI: POST /recommend - Input customer_id, Output Top 3 offers + Reason, POST /rag-hybrid - Input question, Output answer + Sources + Confidence
+Step 5: React: Add Recommendation Card - Green card with 3 offers + Why - And RAG answer now shows Confidence 92% + Source File 2
+Test: Ask RAG 10 questions - Check Hybrid accuracy higher than old Vector only - Log in README
+Interview: What is Recommendation? Collaborative vs Content-Based? What is Hybrid RAG? What is BM25? What is Re-ranking? What is Graph RAG?
+
+WEEK 5 OUTPUT:
+- Grafana dashboard screenshot - Latency, Count, Cost
+- Recommendation card screenshot - 3 offers + Reason
+- Hybrid RAG accuracy table: Vector 75% vs Hybrid 90%
+
+========================================================================
+WEEK 6 - MULTI-AGENT + MLOPS PRODUCTION
+Platform Dot 7: Multi-Agent LangGraph | ML Dot 6: Feature Store + Drift + A/B Testing + Retraining
+Interview Coverage: What is Multi-Agent? What is Feature Store? What is Drift? What is A/B Test?
+========================================================================
+GOAL OF WEEK 6:
+Old: 1 agent does everything - Retrieve, Predict, Answer - If one step fails, all fails.
+New: 3 agents work together - Supervisor decides - If one fails, others continue - Resilient.
+And: Model retrains itself automatically when data changes - No manual retraining.
+
+DAY 1-3 - PLATFORM - MULTI-AGENT:
+Step 1: Design LangGraph Multi-Agent - File: python-ml-service/agents/multi_agent.py
+  Agents:
+    Data Agent - Tool: get_customer_history from PostgreSQL - Input customer_id, Output history
+    ML Agent - Tool: get_prediction from XGBoost/LSTM - Input features, Output prediction + SHAP reason
+    RAG Agent - Tool: search_docs from ChromaDB - Input question, Output docs + sources
+    Supervisor Agent - Orchestrator - Decides order: Data -> ML -> RAG -> Final Answer - If ML fails, use fallback rule + log
+  State: LangGraph State = {customer_id, history, prediction, docs, final_answer, confidence, audit_log}
+Step 2: MCP Integration - Expose each agent tool as MCP tool: get_prediction, search_docs, get_customer_history - Now other apps can call your ML as MCP server
+Step 3: React - Show Agent Trace - User sees: Step 1 Data Agent Done 0.2 sec, Step 2 ML Agent Done 0.5 sec, Step 3 RAG Agent Done 0.8 sec, Final Answer - Transparency builds trust
+Step 4: Evaluation - Create 20 test questions - Run multi-agent on all 20 - Check: Accuracy, Latency, Cost, Hallucination - Log to MLflow + PostgreSQL rag_logs
+Test: Ask "Why is Rahul High Value?" - Trace shows Data Agent fetched Rahul history, ML Agent predicted High Value with SHAP, RAG Agent found offer, Supervisor combined - Final answer in simple English with sources
+Interview: What is Multi-Agent? What is Supervisor Pattern? What is LangGraph State? What is MCP? What is AgentOps?
+
+DAY 4-5 - ML - FEATURE STORE + DRIFT + A/B:
+Step 1: Feature Store - Feast - Install feast - Define features: avg_spend_per_visit, trend_6_month, last_6_avg - In feature_store.yaml - Both training and prediction use same feature definitions - No train-serve skew
+Step 2: Drift Detection - File: mlops/drift_check.py - Use Evidently or simple KS test - Compare training data mean/std vs new data mean/std - If drift > 20% for any feature, flag Drift Detected
+Step 3: Auto-Retraining - File: mlops/retrain.py - If drift detected, automatically: Load new data from PostgreSQL -> Retrain XGBoost with Optuna 10 trials -> Evaluate -> If new accuracy > old accuracy, promote new model to production, save old model as backup - Else keep old model - Log to MLflow
+Step 4: A/B Testing - Route 50% traffic to Model A (Old), 50% to Model B (New) - Use Java to split by customer_id hash - Track accuracy for each - After 100 predictions, keep winner - Show A/B result in Grafana
+Test: Simulate drift - Add 1000 new customers with higher spend - Run drift_check - Should detect drift - Run retrain - New model accuracy should improve - Check MLflow new version
+Interview: What is Feature Store? What is Train-Serve Skew? What is Drift? Data Drift vs Concept Drift? What is A/B Testing? What is Model Promotion?
+
+WEEK 6 OUTPUT:
+- Multi-agent trace screenshot - 3 agents + Supervisor
+- Drift detection report - Before drift accuracy 92%, After drift 70%, After retrain 93%
+- A/B test result table - Model A vs Model B
+
+========================================================================
+WEEK 7 - LIVE DATA + AGENTIC ML - FINAL PRODUCTION PROJECT
+Platform Dot 8: Live Data - Nifty / Transaction | ML Dot 7: Agentic ML - Agent Calls ML Tools
+Interview Coverage: How to build Live System? How Agent calls ML? How to handle failure? How to design Solution Architect?
+========================================================================
+GOAL OF WEEK 7:
+Old: Customer Predictor works on static data - You type, it predicts.
+New: Live data flows in automatically - Nifty ticks OR Transaction SMS - Agent watches live data, predicts, alerts - No human click.
+And: Agent is now the boss - Agent decides when to call ML, when to call RAG, when to call human.
+
+DAY 1-3 - LIVE DATA - TWO OPTIONS - PICK ONE - BOTH USE SAME ARCHITECTURE:
+Option A - Nifty Live - If you want Trading:
+  Step 1: Zerodha Kite Connect / Upstox API - Get API key - WebSocket connect - Subscribe NIFTY 50, NIFTY FUT, INDIA VIX
+  Step 2: WebSocket -> Kafka Topic nifty-ticks - Every tick <1 sec -> Python Consumer -> Calculate RSI, MACD, Bollinger with ta library -> LSTM Predict Next 15 Min Up/Down -> Save to PostgreSQL ticks table (25000+ ticks/day) -> React Live Graph updates every second
+  Step 3: Risk Check - If VIX > 20, Agent says "High Risk - Do Not Trade" - If Loss > Limit, Agent blocks trading
+  Honest Metrics: Data 99%, System 95%, Model 60-70% for 15-min direction - No fake 95% trading claim - Show backtesting on TrueData historical tick data
+Option B - Transaction Live - If you want Personal Finance:
+  Step 1: Bill Scan - Photo -> Tesseract OCR -> Extract shop, items, total -> AI Auto-Category -> Save to PostgreSQL
+  Step 2: UPI SMS - Bank SMS parsing - Google Pay SMS: "Rs 500 paid to Sharma Grocery" -> Parse amount, shop -> Category learning: Sharma Grocery = Grocery -> Save automatically - No typing
+  Step 3: Statement Upload - PDF/CSV upload -> Parse -> Deduplicate -> Save
+  Step 4: Kafka + LSTM - Every new transaction goes to Kafka -> LSTM predicts next month spend per category -> React shows: This month Grocery 5000, Predicted next month 5500, Alert if overspending
+  Pick One: Nifty OR Transaction - Both are same architecture, different data source - You already know architecture from Week 1 Kafka
+
+DAY 4-5 - AGENTIC ML - FINAL:
+Step 1: Agent Calls ML Tools - File: agents/agentic_ml.py
+  Flow: User: "Should I give discount to Rahul?" -> Supervisor Agent -> Calls ML Tool get_prediction(Rahul) -> Gets High Value 92% -> Calls SHAP Tool -> Gets Reason: Trend Up + High Visits -> Calls RAG Tool -> Gets Past offer success -> Supervisor Combines -> Answer: "Yes, give 10% discount, because trend up, past offer worked, confidence 92%, source File 2"
+Step 2: Human-in-Loop - If confidence < 70%, Agent does NOT auto-decide, it asks human: "Confidence low 60%, need human approval" - This is production safety - Interviewers love this
+Step 3: Audit + Cost - Every agent run saved to PostgreSQL: question, tools used, latency, cost, confidence, final answer - For compliance + debugging
+Step 4: Final Demo - Record 3-minute video: React Live Graph + Multi-Agent Trace + Grafana Dashboard + Drift Check - Upload to GitHub README + LinkedIn
+Step 5: Final README - Update with: Architecture Diagram, Live Demo Link, 7-Week Journey, Metrics Table: Data 10000 rows, Model Accuracy 93%, Latency 1.2 sec, Cost Rs 0.40 per predict, System Reliability 95%, Cache Hit 70% saving
+Test: Full End-to-End: Add live transaction -> Kafka -> ML -> Agent -> React Live + Alert + Audit saved - If any step fails, fallback works - No crash
+Interview: Design a live ML system end-to-end? How to handle failure? How to handle low confidence? How to audit agent? How to scale to 1000 users?
+
+WEEK 7 OUTPUT - FINAL PRODUCTION PROJECT:
+- Live data working - Nifty OR Transaction - Your choice
+- Agentic ML - Agent calls ML + RAG + SHAP
+- Final README with Architecture, Metrics, Video, Live Demo Link
+- LinkedIn Post: "7 Weeks - From Intermediate To Advanced - Customer Predictor V2 - Kafka + Redis + JWT + Docker + K8s + LSTM + Transformer + Multi-Agent + Live Data - GitHub Link"
+
+========================================================================
+WEEKLY TIME TABLE - 4 HOURS PER DAY - 28 HOURS PER WEEK
+========================================================================
+Monday: 2 Hours Platform + 2 Hours ML - Setup + Code
+Tuesday: 2 Hours Platform + 2 Hours ML - Code + Test
+Wednesday: 2 Hours Platform + 2 Hours ML - Code + Test + Fix Errors
+Thursday: 2 Hours Integration - Platform + ML Together - End-to-End Test
+Friday: 1 Hour Documentation + 1 Hour Commit To GitHub + 2 Hours Interview Questions For That Week
+Saturday: 2 Hours Revision - Re-run Week's Code Without Seeing Notes - If you can do without notes, you learned. If not, repeat.
+Sunday: Rest OR 1 Hour LinkedIn Post + 1 Hour Next Week Preview
+
+Rule: If you get stuck >1 hour on one error, note error in docs/errors.md, ask for help, do not stop whole week. Errors are part of learning.
+
+========================================================================
+INTERVIEW QUESTIONS YOU CAN ANSWER AFTER 7 WEEKS - SOLUTION ARCHITECT LEVEL
+========================================================================
+Platform: Design microservices for 1000 users? Kafka vs REST? Docker vs K8s? GitOps? JWT? Redis caching strategy? Prometheus monitoring?
+ML: Feature Engineering? XGBoost vs LSTM vs Transformer? AutoML? Clustering? Anomaly? Recommendation? Drift? A/B Testing? Feature Store?
+GenAI: RAG vs Fine-tuning? Hybrid RAG? Graph RAG? LangGraph Multi-Agent? MCP? AgentOps? Human-in-Loop? Hallucination prevention?
+System Design: Design live Nifty system? Design transaction app? Design OpsAgent incident agent? Draw architecture on whiteboard in 5 minutes.
+Cost: How to cut LLM cost 70%? Caching, Small model for simple, Large for complex, Batch, Prompt optimization.
+Security: How to secure ML API? JWT, Input validation, Rate limiting, No secrets in GitHub, BCrypt, Audit log.
+Reliability: What if Kafka down? Fallback to REST. What if ML fails? Fallback rule. What if LLM hallucinates? Confidence check + Human approval.
+
+========================================================================
+FINAL CHECKLIST - AFTER 7 WEEKS - YOU ARE ADVANCED IF YOU CAN TICK ALL
+========================================================================
+[ ] Kafka streaming works - No manual Predict click, live update in 2 sec
+[ ] 10000 rows data + Feature Engineering - Accuracy on test set, not memorization
+[ ] Redis cache HIT/MISS + Cost saving shown
+[ ] LSTM sequence prediction works - Trend understood
+[ ] JWT login - User vs Admin different views
+[ ] AutoML picks best model - Not manual
+[ ] Docker Compose 1 command starts all 6 services
+[ ] K8s + Helm + Argo CD deploy works
+[ ] K-Means 4 groups + Anomaly fraud alert works
+[ ] Prometheus + Grafana dashboard live
+[ ] Recommendation + Hybrid RAG accuracy 90%+
+[ ] Multi-Agent trace visible - Supervisor + 3 agents
+[ ] Feature Store + Drift + Auto-retrain works
+[ ] Live data - Nifty OR Transaction - Real tick / SMS flow
+[ ] Agentic ML - Agent calls ML tools + Human-in-Loop for low confidence
+[ ] GitHub README with Architecture, Metrics, Video, Live Demo
+[ ] LinkedIn post with proof - Not just certificate
+
+If you tick 15+ / 17, you are Advanced. If you tick 10-14, you are Intermediate-Advanced. If you tick <10, repeat weak weeks.
+
+Next Step After 7 Weeks: OpsAgent Startup - Same dots, but for Incident Management - Jira Ticket -> Kafka -> Multi-Agent -> Fix PR -> Jira Update - You already know all dots, just change data from Customer to Incident.
+
+Good Luck Boss - One Dot At A Time - Dot Connected One To One - You Already Finished Dot 1, Now Dot 2 Is Next.
