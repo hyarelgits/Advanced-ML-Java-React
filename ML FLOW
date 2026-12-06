@@ -1,0 +1,38 @@
+Artificial Intelligence (AI)
+│
+├── Machine Learning (ML)
+│   │
+│   ├── Supervised Learning
+│   │   │
+│   │   ├── Linear Regression
+│   │   ├── Logistic Regression
+│   │   ├── KNN
+│   │   ├── Decision Tree
+│   │   ├── Random Forest
+│   │   ├── XGBoost
+│   │   ├── LightGBM
+│   │   └── CatBoost
+│   │
+│   └── Unsupervised Learning
+│       │
+│       ├── K-Means
+│       ├── Hierarchical Clustering
+│       └── PCA
+│
+├── Deep Learning (DL)
+│   │
+│   ├── Neural Networks
+│   ├── CNN
+│   ├── RNN
+│   ├── LSTM
+│   ├── GRU
+│   ├── Transformers
+│   ├── BERT
+│   └── GPT / LLMs
+│
+└── Reinforcement Learning (RL)
+    │
+    ├── Q-Learning
+    ├── Deep Q Network (DQN)
+    ├── PPO
+    └── RLHF
