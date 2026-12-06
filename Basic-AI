@@ -1,0 +1,226 @@
+Artificial Intelligence (AI)
+
+AI is the biggest category.
+
+Plain Text
+AI = Making machines behave intelligently
+
+Examples:
+
+ChatGPT
+Self-driving cars
+Face recognition
+Voice assistants
+Machine Learning (ML)
+
+Machine learns patterns from data.
+
+Plain Text
+Data
+↓
+Algorithm
+↓
+Prediction
+ 
+
+Example:
+
+Plain Text
+Age
+Salary
+Experience
+
+Predict:
+
+Plain Text
+Loan Approved?
+Supervised Learning
+
+Data contains input and output.
+
+Example:
+
+Age	Salary	Approved
+25	30000	No
+35	80000	Yes
+
+Model learns:
+
+Plain Text
+Input → Output
+
+Algorithms:
+
+Plain Text
+Linear Regression
+Logistic Regression
+KNN
+Decision Tree
+Random Forest
+XGBoost
+LightGBM
+CatBoost
+Unsupervised Learning
+
+No output column exists.
+
+Example:
+
+Plain Text
+Customer Data
+
+Model automatically finds groups.
+
+Plain Text
+High Spenders
+Medium Spenders
+Low Spenders
+
+Algorithms:
+
+Plain Text
+K-Means
+Hierarchical Clustering
+PCA
+Deep Learning
+
+A subset of Machine Learning.
+
+Uses Neural Networks.
+
+Plain Text
+Input
+↓
+Neural Network
+↓
+Prediction
+
+Best for:
+
+Images
+Videos
+Audio
+Text
+LLMs
+CNN
+
+Used for images.
+
+Examples:
+
+Plain Text
+Face Detection
+Object Detection
+Medical Imaging
+RNN
+
+Used for sequence data.
+
+Examples:
+
+Plain Text
+Stock Data
+Text
+Speech
+ 
+LSTM
+
+Improved RNN with memory.
+
+Plain Text
+Past Data
+↓
+Memory
+↓
+Future Prediction
+
+Examples:
+
+Plain Text
+Stock Market
+Weather Forecast
+Speech Recognition
+Transformers
+
+Modern Deep Learning architecture.
+
+Examples:
+
+Plain Text
+BERT
+GPT
+Gemini
+Claude
+Llama
+
+Used in:
+
+Plain Text
+ChatGPT
+Copilot
+RAG Systems
+AI Agents
+Reinforcement Learning (RL)
+
+Machine learns through rewards and penalties.
+
+Plain Text
+Action
+↓
+Reward
+↓
+Learn
+
+Example:
+
+Plain Text
+Robot walks
+Gets reward
+Learns better movement
+
+Used in:
+
+Robotics
+Games
+Self-driving cars
+AI agents
+Complete Picture
+Plain Text
+Artificial Intelligence
+│
+├── Machine Learning
+│ │
+│ ├── Supervised
+│ │ ├── Linear Regression
+│ │ ├── Logistic Regression
+│ │ ├── KNN
+│ │ ├── Random Forest
+│ │ ├── XGBoost
+│ │ ├── LightGBM
+│ │ └── CatBoost
+│ │
+│ └── Unsupervised
+│ ├── K-Means
+│ └── PCA
+│
+├── Deep Learning
+│ ├── Neural Networks
+│ ├── CNN
+│ ├── RNN
+│ ├── LSTM
+│ └── Transformers
+│ ├── BERT
+│ ├── GPT
+│ └── LLMs
+│
+└── Reinforcement Learning
+├── Q-Learning
+├── DQN
+└── PPO
+Interview One-Line Summary
+Supervised Learning → Learn from labeled data.
+Unsupervised Learning → Find patterns without labels.
+Deep Learning → Neural networks for images, text, audio, and LLMs.
+Reinforcement Learning → Learn from rewards and penalties.
+LSTM → Deep Learning model for sequence/time-series data.
+XGBoost/LightGBM/CatBoost → Advanced Machine Learning algorithms for structured/tabular data.
