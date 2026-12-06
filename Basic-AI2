@@ -1,0 +1,344 @@
+What is AutoML?
+These are very common AI and Backend interview questions. Let's go one by one.
+
+1. What is JWT?
+JWT = JSON Web Token
+
+JWT is used for authentication and authorization in web applications.
+
+Think of JWT as a digital identity card.
+
+How JWT Works
+Step 1: Login
+User enters:
+
+
+
+Username
+Password
+React sends:
+
+
+
+POST /login
+to Spring Boot/FastAPI.
+
+Step 2: Verify User
+Server checks:
+
+
+
+Username ✅
+Password ✅
+Creates JWT:
+
+
+
+eyJhbGciOiJIUzI1Ni...
+Returns token.
+
+Step 3: Client Stores JWT
+React stores:
+
+
+
+localStorage
+Session Storage
+Cookie
+Step 4: Future Requests
+
+
+GET /customer
+Authorization: Bearer JWT_TOKEN
+Server validates token.
+
+JWT Structure
+
+
+Header.Payload.Signature
+Example:
+
+
+
+xxxxx.yyyyy.zzzzz
+Interview Answer
+JWT is a compact token-based authentication mechanism used to securely exchange user identity information between client and server.
+
+2. How Authentication Works?
+Authentication =
+
+
+
+Who are you?
+Authorization =
+
+
+
+What are you allowed to do?
+Simple Flow
+
+
+User
+  |
+Login
+  |
+Spring Boot
+  |
+Verify Password
+  |
+Generate JWT
+  |
+Return JWT
+Future Requests:
+
+
+
+User
+  |
+JWT
+  |
+API
+  |
+Validate JWT
+  |
+Access Granted
+Example
+User Role:
+
+
+
+ADMIN
+Can access:
+
+
+
+/delete-user
+Normal User:
+
+
+
+USER
+Cannot access it.
+
+3. What is Transformer?
+Transformer is the Deep Learning architecture behind modern LLMs.
+
+Examples:
+
+
+
+GPT
+ChatGPT
+BERT
+Gemini
+Claude
+Llama
+Copilot
+All are based on Transformers.
+
+Before Transformers
+
+
+RNN
+LSTM
+Problems:
+
+Slow
+Difficult for long text
+Limited memory
+Transformer
+Processes entire sentence in parallel.
+
+Example:
+
+
+
+I love Machine Learning
+ 
+Transformer looks at all words together.
+
+Architecture
+
+
+Input
+  |
+Attention
+  |
+Transformer Layers
+  |
+Output
+Benefits
+✅ Faster Training
+
+✅ Better Accuracy
+
+✅ Handles Long Context
+
+✅ Foundation of LLMs
+
+4. What is Attention?
+Attention is the most important concept in Transformers.
+
+Paper:
+
+
+
+Attention Is All You Need (2017)
+Example
+Sentence:
+
+
+
+The animal didn't cross the road because it was tired.
+Question:
+
+
+
+Who was tired?
+ 
+Attention helps the model focus on:
+
+
+
+it → animal
+and not:
+
+
+
+road
+Human Example
+When reading:
+
+
+
+Hyarel works on AI.
+He builds RAG systems.
+You know:
+
+
+
+He = Hyarel
+Attention does the same.
+
+Self-Attention
+Each word looks at every other word.
+
+
+
+Word 1 --> Word 2
+Word 1 --> Word 3
+Word 1 --> Word 4
+This helps understand context.
+
+5. What is AutoML?
+AutoML = Automated Machine Learning
+
+It automates:
+
+
+
+Data Cleaning
+Feature Selection
+Model Selection
+Hyperparameter Tuning
+Evaluation
+Traditional ML
+Engineer manually tries:
+
+
+
+Random Forest
+XGBoost
+LightGBM
+CatBoost
+And tunes parameters.
+
+AutoML
+Tool automatically tries:
+
+
+
+100+ combinations
+ 
+and selects the best model.
+
+Popular AutoML Tools
+Google AutoML
+
+
+Google Cloud AutoML
+H2O AutoML
+
+
+H2OAutoML
+Auto-Sklearn
+
+
+AutoSklearnClassifier
+PyCaret
+
+
+setup()
+compare_models()
+Azure AutoML
+Very popular in enterprise projects.
+
+Complete Relationship Diagram
+
+
+Artificial Intelligence
+|
++-- Machine Learning
+|   |
+|   +-- Logistic Regression
+|   +-- Random Forest
+|   +-- XGBoost
+|   +-- LightGBM
+|   +-- CatBoost
+|   +-- AutoML
+|
++-- Deep Learning
+    |
+    +-- Neural Networks
+    +-- RNN
+    +-- LSTM
+    +-- Transformer
+           |
+           +-- Attention
+           |
+           +-- BERT
+           +-- GPT
+           +-- ChatGPT
+           +-- Copilot
+Interview One-Liners
+JWT
+JWT is a token-based authentication mechanism that securely stores user identity information and is sent with API requests.
+
+Authentication
+Authentication verifies who the user is, while authorization defines what the user can access.
+
+Transformer
+Transformer is a deep learning architecture that uses attention mechanisms to process sequential data efficiently and powers modern LLMs.
+
+Attention
+Attention allows a model to focus on the most relevant parts of the input while making predictions.
+
+AutoML
+AutoML automates model selection, feature engineering, and hyperparameter tuning to build machine learning models with minimal manual effort.
+
+Quick Memory Trick
+
+
+JWT          → Authentication Token
+ 
+Auth         → Login + Access Control
+ 
+Attention    → Focus on Important Words
+ 
+Transformer  → Modern LLM Architecture
+ 
+AutoML       → Automatic Model Building
+
+
+
+
