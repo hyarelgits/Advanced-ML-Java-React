@@ -1,0 +1,83 @@
+The screenshot shows a pip package installation failure, but the most important part of the error is cut off.
+
+What we can see:
+
+Plain Text
+Getting requirements to build wheel ... error
+error: subprocess-exited-with-error
+
+This typically happens when installing packages such as:
+
+TA-Lib
+prophet
+fbprophet
+pmdarima
+pandas-ta
+tensorflow on unsupported Python versions
+packages requiring C/C++ build tools
+Show the real error
+
+Run:
+
+Shell
+pip install <package-name> > install.log 2>&1
+tail -50 install.log
+
+or simply:
+
+Shell
+pip install <package-name>
+
+and scroll to the last 20-30 lines.
+
+Check Python version
+
+Run:
+
+Shell
+python --version
+
+You appear to be using:
+
+Plain Text
+Python 3.10
+
+which is usually fine, but some older packages fail during wheel building.
+
+Upgrade build tools first
+
+Inside your venv:
+
+Shell
+pip install --upgrade pip
+pip install --upgrade setuptools wheel
+
+Verify:
+
+Shell
+pip --version
+
+Then retry the installation.
+
+If you are installing project requirements
+
+Run:
+
+Shell
+pip install -r requirements.txt
+
+and capture the full output:
+
+Shell
+pip install -r requirements.txt > req.log 2>&1
+tail -100 req.log
+Important
+
+I need either:
+
+Shell
+tail -100 req.log
+
+or the package name you are installing.
+
+Right now the screenshot only shows the beginning of the traceback, not the actual package causing the failure. The final lines of the error contain the exact cause.
