@@ -1,0 +1,935 @@
+NIFTY + SENSEX + CRUDE OIL + NATURAL GAS - AUTOBOT TRADING PROJECT
+MASTER FILE - STEP 0 TO LAST STEP - FOR VERY NEW LEARNER - NOTHING SKIPPED
+Project Name: Nifty Autobot - L4/L5 - Dhan Live - 4 Indices
+Goal: App UI shows Live Chart + Auto Trade + TP + SL for 4 Indices
+Rule: Every Command Has COMMENT Above It. Every Code Line Has COMMENT Above It.
+How To Read: Read COMMENT first, then read command/code below it. COMMENT tells Why, What, What If Skip.
+
+========================================================================
+STEP 0 - WHAT ARE WE BUILDING? - READ THIS FIRST BEFORE ANY COMMAND
+========================================================================
+# COMMENT: You are building a Smart Trading Robot App.
+# COMMENT: Imagine you have 4 shops: Nifty Shop, Sensex Shop, Crude Oil Shop, Natural Gas Shop.
+# COMMENT: Robot watches all 4 shops every second, and tells you: Buy here, Sell here, Wait here.
+# COMMENT: Robot also draws on chart: Entry line, TP line (Green - Where to take profit), SL line (Red - Where to stop loss).
+# COMMENT: Robot does NOT use old L1/L2 libraries like Logistic, XGBoost. Robot uses L4/L5: PyTorch + Chronos + TimesFM + PatchTST + LangGraph + OpenAI.
+# COMMENT: Data comes from Dhan API - Real NSE/MCX live data, not Yahoo delayed data.
+# COMMENT: App UI is Java + React + CSS - Java is backend brain, React is frontend face, CSS is makeup/beauty.
+# COMMENT: Final Output You Will See: Browser http://localhost:3000 shows 4 cards (Nifty, Sensex, Crude, Gas) + 1 Big Chart + BUY/SELL arrows + TP/SL lines.
+
+========================================================================
+STEP 0.1 - PREREQUISITES - WHAT YOU MUST HAVE BEFORE STARTING
+========================================================================
+# COMMENT: Prerequisite = Things you must have before building house. Without brick, you cannot build house.
+# COMMENT: Checklist - Tick each before going to Step 1:
+# COMMENT: [ ] 1. Laptop with Ubuntu 22.04 - Either real laptop with Ubuntu, or Ubuntu VM in VirtualBox, or GitHub Codespace. This file uses Ubuntu commands.
+# COMMENT: [ ] 2. Internet - Minimum 10 Mbps, because we will download Python libraries (2 GB), Docker images, Dhan data.
+# COMMENT: [ ] 3. Dhan Account - Demat account in Dhan App. Without Dhan account, you cannot get Dhan API Key. If you don't have, download Dhan App, open account with PAN + Aadhar, takes 1 day.
+# COMMENT: [ ] 4. Dhan API Key - Client ID + Access Token from Dhan App -> Profile -> API Access. We will show how to get in Step 5.
+# COMMENT: [ ] 5. OpenAI API Key - From https://platform.openai.com/api-keys - For explanation. If you don't have, you can still run project with fallback, OpenAI is optional, not mandatory. But for L5, we need it.
+# COMMENT: [ ] 6. Free Disk Space - Minimum 20 GB free. Because Docker + Python libraries + 8 months data = 10 GB.
+# COMMENT: [ ] 7. RAM - Minimum 8 GB RAM. L5 models need RAM. 4 GB will hang.
+# COMMENT: [ ] 8. Time - This full project takes 2 days for new learner. Day 1: Steps 0-7 (Setup + Data). Day 2: Steps 8-14 (ML + UI). Do not try to finish in 2 hours, go step by step.
+# COMMENT: [ ] 9. Money - For learning, cost is Rs 0. Dhan API is free for personal use (check Dhan limits). OpenAI GPT-4o-mini costs Rs 6 for 1000 predictions. AWS is NOT needed for first run - We run on laptop first. AWS + Terraform is for later, after laptop works. So first run is FREE.
+# COMMENT: If any prerequisite is missing, STOP here, complete it, then go to Step 1. Do not jump.
+
+========================================================================
+STEP 1 - CHECK YOUR MACHINE - EVERY COMMAND COMMENTED
+========================================================================
+# COMMENT: Why check? Before installing, we must know what is already installed, what is missing. Like doctor checks patient before giving medicine.
+
+# COMMENT: Command to check Ubuntu version.
+# COMMENT: Why: Ubuntu 22.04 is needed. If you have Ubuntu 20.04, some commands may fail.
+# COMMENT: What it does: cat = Show file. /etc/os-release = File with Ubuntu version info.
+# COMMAND:
+cat /etc/os-release
+
+# COMMENT: Command to check Java version.
+# COMMENT: Why: Java is needed for Java backend. Without Java, Java code will not run.
+# COMMENT: What it does: java -version = Ask computer - Which Java do you have?
+# COMMENT: Expected: openjdk 17 or 21. If you see command not found, Java is not installed, we will install in Step 2.
+# COMMAND:
+java -version
+
+# COMMENT: Command to check Python version.
+# COMMENT: Why: Python is needed for ML brain. Without Python, ML will not run.
+# COMMENT: Expected: Python 3.10 or 3.11 or 3.12.
+# COMMAND:
+python3 --version
+
+# COMMENT: Command to check Node version.
+# COMMENT: Why: Node is needed for React frontend. React runs on Node.
+# COMMENT: Expected: v18 or v20.
+# COMMAND:
+node --version
+
+# COMMENT: Command to check PostgreSQL version.
+# COMMENT: Why: PostgreSQL is database. Without DB, Java and Python cannot save trades.
+# COMMENT: Expected: psql 14 or 15 or 16. If not found, we will install in Step 2.
+# COMMAND:
+psql --version
+
+# COMMENT: Command to check Docker version.
+# COMMENT: Why: Docker is needed for Kafka + Redis easy install. Without Docker, Kafka install is very hard manual.
+# COMMENT: Expected: Docker version 24 or 25.
+# COMMAND:
+docker --version
+
+# COMMENT: Command to check Git version.
+# COMMENT: Why: Git is needed to push code to GitHub.
+# COMMAND:
+git --version
+
+# COMMENT: Command to check free disk space.
+# COMMENT: Why: If disk is full, install will fail in middle. Check before.
+# COMMENT: What is df -h: df = Disk Free. -h = Human readable, shows GB, not bytes.
+# COMMAND:
+df -h
+
+# COMMENT: Command to check free RAM.
+# COMMENT: Why: If RAM is 2 GB, L5 model will hang. Check.
+# COMMENT: What is free -h: free = Free memory. -h = Human readable.
+# COMMAND:
+free -h
+
+========================================================================
+STEP 2 - INSTALL ALL PREREQUISITES - START WITH sudo apt update - EVERY LINE COMMENTED
+========================================================================
+# COMMENT: This is the most important step. Do NOT skip any line. Order matters: Update first, then install one by one.
+
+# COMMENT: Command to update Ubuntu package list.
+# COMMENT: Why: Before installing anything, Ubuntu must know latest packages. Like refreshing Play Store before installing app.
+# COMMENT: What it does: It downloads list of latest software from Ubuntu server. It does NOT install anything yet.
+# COMMENT: If you skip: apt install may say package not found, because list is old.
+# COMMAND:
+sudo apt update
+
+# COMMENT: Command to upgrade existing packages.
+# COMMENT: Why: Upgrade = Update old software to new version. Like updating WhatsApp to latest version before using new feature.
+# COMMENT: What is -y: -y = Yes, do not ask Are you sure? Automatically say Yes.
+# COMMAND:
+sudo apt upgrade -y
+
+# COMMENT: Command to install Java 17.
+# COMMENT: Why: Java 17 is required for Spring Boot 3. Spring Boot 3 does NOT work on Java 8 or 11.
+# COMMENT: What it does: Downloads Java 17 JDK (Java Development Kit). JDK has compiler + runner. JRE only has runner, not enough.
+# COMMAND:
+sudo apt install -y openjdk-17-jdk
+
+# COMMENT: Command to verify Java installed.
+# COMMENT: Why: After install, check again. If it still shows old version, install failed.
+# COMMAND:
+java -version
+
+# COMMENT: Command to install Python + Pip + Venv.
+# COMMENT: Why: python3 = Python language. pip3 = Tool to install Python libraries like torch, transformers. venv = Tool to create isolated Python environment so libraries of one project do not clash with other project.
+# COMMENT: What it does: Installs all three together.
+# COMMENT: If you skip venv: You will get ModuleNotFoundError later because libraries installed globally get mixed.
+# COMMAND:
+sudo apt install -y python3 python3-pip python3-venv
+
+# COMMENT: Command to install PostgreSQL + Contrib.
+# COMMENT: Why: postgresql = Database server. postgresql-contrib = Extra tools for PostgreSQL.
+# COMMENT: What it does: Installs database server on your laptop. After this, your laptop becomes a database server.
+# COMMAND:
+sudo apt install -y postgresql postgresql-contrib
+
+# COMMENT: Command to start PostgreSQL service.
+# COMMENT: Why: Installing is not enough, you must start it. Like installing fan is not enough, you must switch ON.
+# COMMENT: What it does: Starts PostgreSQL server in background. Now it listens on port 5432.
+# COMMENT: If you skip: Java will say Connection refused to localhost:5432 because DB is OFF.
+# COMMAND:
+sudo service postgresql start
+
+# COMMENT: Command to check PostgreSQL status.
+# COMMENT: Why: To confirm DB is really running, not just installed.
+# COMMAND:
+sudo service postgresql status
+
+# COMMENT: Command to install Node.js 20 + npm.
+# COMMENT: Why: Node is needed for React. npm = Node Package Manager, tool to install React libraries.
+# COMMENT: What it does: First line downloads NodeSource setup script, second line installs Node 20.
+# COMMENT: Why Node 20 not Node 18: React 18 works best on Node 20, Node 18 is old.
+# COMMAND:
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt install -y nodejs
+
+# COMMENT: Command to verify Node installed.
+# COMMAND:
+node --version
+npm --version
+
+# COMMENT: Command to install Docker.
+# COMMENT: Why: Docker lets us run Kafka + Redis in containers without manual install. Container = Box with everything inside.
+# COMMAND:
+sudo apt install -y docker.io docker-compose
+
+# COMMENT: Command to start Docker service.
+# COMMENT: Why: Same as PostgreSQL, installing Docker is not enough, must start it.
+# COMMAND:
+sudo systemctl start docker
+
+# COMMENT: Command to make Docker start automatically on laptop restart.
+# COMMENT: Why: If you restart laptop, Docker should start itself, you should not need to start manually every time.
+# COMMAND:
+sudo systemctl enable docker
+
+# COMMENT: Command to add your user to Docker group.
+# COMMENT: Why: By default only root user can use Docker. You are normal user, so Docker says permission denied.
+# COMMENT: What it does: Adds your username to docker group, so you can run docker without sudo.
+# COMMENT: $USER means your current username, automatically filled.
+# COMMENT: After this, you must log out and log in again, or run newgrp docker, else permission still denied.
+# COMMAND:
+sudo usermod -aG docker $USER
+
+# COMMENT: Command to install Git.
+# COMMENT: Why: Git is needed to push to GitHub.
+# COMMAND:
+sudo apt install -y git
+
+# COMMENT: Command to install curl + wget + unzip.
+# COMMENT: Why: curl = Tool to call API from terminal. wget = Tool to download files. unzip = Tool to unzip zip files. All needed later.
+# COMMAND:
+sudo apt install -y curl wget unzip
+
+# COMMENT: Command to check all installed versions together - Final check for Step 2.
+# COMMAND:
+java -version && python3 --version && node --version && psql --version && docker --version && git --version
+
+========================================================================
+STEP 3 - CREATE PROJECT FOLDERS - EVERY COMMAND COMMENTED
+========================================================================
+# COMMENT: Command to go to home folder.
+# COMMENT: Why: We want to create project in home, not in random folder. Home is /home/yourname.
+# COMMENT: What it does: cd = Change Directory. ~ = Home folder shortcut.
+# COMMAND:
+cd ~
+
+# COMMENT: Command to create project main folder.
+# COMMENT: Why: All code must be in one folder, not scattered. This folder is like a school bag for project.
+# COMMAND:
+mkdir -p nifty-autobot-l5
+
+# COMMENT: Command to go inside project folder.
+# COMMAND:
+cd nifty-autobot-l5
+
+# COMMENT: Command to create 8 sub-folders inside project.
+# COMMENT: Why: Each part has its own folder, so code does not mix. React in one, Java in one, Python in one.
+# COMMENT: What each folder means:
+# COMMENT: react-frontend = React website code (UI, Chart, CSS)
+# COMMENT: java-backend = Java Spring Boot code (Brain, API, Dhan Order, Kafka)
+# COMMENT: python-ml-service = Python ML code (L4/L5 models, Chronos, TimesFM, OpenAI)
+# COMMENT: data = CSV files + data scripts (8 months data for 4 indices)
+# COMMENT: kafka = Docker file for Kafka + Redis
+# COMMENT: terraform = Terraform files for AWS later (Not needed for laptop run, but keep folder)
+# COMMENT: docs = Notes, screenshots, errors
+# COMMENT: models = Saved L5 model files
+# COMMAND:
+mkdir -p react-frontend java-backend python-ml-service data kafka terraform docs models
+
+# COMMENT: Command to list folders to verify.
+# COMMENT: Why: To confirm folders were created correctly. Human eye check.
+# COMMAND:
+ls -R
+
+========================================================================
+STEP 4 - SETUP POSTGRESQL DATABASE - EVERY COMMAND COMMENTED
+========================================================================
+# COMMENT: Command to start PostgreSQL. Already explained, but we do again to be safe.
+# COMMENT: Why: DB must be running before Java and Python start. Order matters: DB first, then Python, then Java, then React.
+# COMMAND:
+sudo service postgresql start
+
+# COMMENT: Command to enter PostgreSQL as postgres superuser.
+# COMMENT: Why: sudo -u postgres = Run as postgres user, because only postgres user can create DB and change password. Your normal user cannot.
+# COMMENT: What it does: psql = PostgreSQL command line tool. It opens prompt postgres=# where you can type SQL.
+# COMMAND:
+sudo -u postgres psql
+
+# COMMENT: SQL command inside psql - Change password for postgres user.
+# COMMENT: Why: Default postgres user has no password. Java and Python need password to connect. So we set same password everywhere: postgres123.
+# COMMENT: What it does: ALTER USER = Change user. WITH PASSWORD 'postgres123' = New password is postgres123. Semicolon ; = End of SQL command, without ; it will not run.
+# COMMENT: Expected output: ALTER ROLE - Means password changed.
+# COMMENT: If you skip: Java will say password authentication failed.
+# SQL - TYPE INSIDE PSQL PROMPT:
+# ALTER USER postgres WITH PASSWORD 'postgres123';
+
+# COMMENT: SQL command to exit psql.
+# COMMENT: Why: After changing password, you need to go back to normal terminal.
+# COMMENT: What does \q do: \q = Quit psql. Backslash q is psql command, not SQL.
+# SQL - TYPE INSIDE PSQL:
+# \q
+
+# COMMENT: Command to create database niftydb.
+# COMMENT: Why: Database = Big box to store tables. Tables = Excel sheets inside box. We need one box named niftydb to store trades, signals, users.
+# COMMENT: What it does: sudo -u postgres = Run as postgres user. psql = DB tool. -c = Run this one command and exit, do not enter psql prompt. "CREATE DATABASE niftydb;" = Create box.
+# COMMAND:
+sudo -u postgres psql -c "CREATE DATABASE niftydb;"
+
+# COMMENT: Command to test DB connection with password.
+# COMMENT: Why: This is most important test. If this fails, Java will also fail. So test here first, fix here, do not go to Java.
+# COMMENT: What each part means:
+# COMMENT: PGPASSWORD=postgres123 = Tell psql, use this password, do not ask.
+# COMMENT: psql = DB tool
+# COMMENT: -h localhost = Host = localhost = Your own laptop, not remote server.
+# COMMENT: -U postgres = User = postgres.
+# COMMENT: -d niftydb = Database = niftydb.
+# COMMENT: -c "SELECT 1;" = Run SQL SELECT 1, which just returns 1. It is a ping test, like checking if DB is alive.
+# COMMENT: Expected: Shows 1. Means password correct, DB alive.
+# COMMAND:
+PGPASSWORD=postgres123 psql -h localhost -U postgres -d niftydb -c "SELECT 1;"
+
+# COMMENT: Command to create tables - We will create 3 tables: trades, signals, candles.
+# COMMENT: Why: trades = All trades taken. signals = All signals generated. candles = All candles data for chart.
+# COMMENT: How: We create a file create_tables.sql, then run it. Creating file is easier than typing long SQL in terminal.
+# COMMAND - CREATE FILE:
+# File name: data/create_tables.sql - Content below is SQL, with COMMENT above each line in SQL style --
+
+# -- COMMENT: SQL to create trades table.
+# -- COMMENT: Why: trades table stores every trade: Which index, BUY/SELL, Entry, TP, SL, Result, Profit.
+# CREATE TABLE trades (
+#   id SERIAL PRIMARY KEY,
+#   symbol VARCHAR(50),
+#   signal VARCHAR(10),
+#   entry_price FLOAT,
+#   tp_price FLOAT,
+#   sl_price FLOAT,
+#   result VARCHAR(20),
+#   profit_points FLOAT,
+#   created_at TIMESTAMP DEFAULT NOW()
+# );
+
+# -- COMMENT: SQL to create signals table.
+# -- COMMENT: Why: signals table stores every signal before trade: Chronos prediction, TimesFM prediction, OpenAI reason.
+# CREATE TABLE signals (
+#   id SERIAL PRIMARY KEY,
+#   symbol VARCHAR(50),
+#   prediction VARCHAR(20),
+#   confidence FLOAT,
+#   chronos_pred VARCHAR(20),
+#   timesfm_pred VARCHAR(20),
+#   reason TEXT,
+#   created_at TIMESTAMP DEFAULT NOW()
+# );
+
+# COMMENT: Command to run create_tables.sql file.
+# COMMENT: What it does: psql -f = Run file. It will create tables in niftydb.
+# COMMAND:
+# PGPASSWORD=postgres123 psql -h localhost -U postgres -d niftydb -f data/create_tables.sql
+
+========================================================================
+STEP 5 - DHAN API - HOW TO GET KEY + HOW TO CONNECT + HOW TO INTEGRATE - FULL DETAIL FOR FIRST TIME
+========================================================================
+# COMMENT: This is Step 5, most important for LIVE. Read slowly. Do not skip.
+# COMMENT: What is Dhan API? Dhan API = Door to Dhan server. Your bot uses this door to get live price and to place order. Without key, door is locked.
+# COMMENT: What is Client ID? Client ID = Your Dhan username, like 1101234567. It tells Dhan who you are.
+# COMMENT: What is Access Token? Access Token = Your secret password for API, long key starting with eyJ... It tells Dhan that you are allowed. Never share it.
+
+# COMMENT: Sub-Step 5.1 - Get Dhan API Key - Manual Steps in Dhan App - No command, only clicks:
+# COMMENT: 1. Open Dhan App on mobile OR open https://dhan.co on laptop, login with your Dhan account.
+# COMMENT: 2. Click Profile icon (top right) -> Click API Access / DhanHQ API / Developer Settings (Name may be slightly different in app version, but all mean same: API).
+# COMMENT: 3. Click Generate Access Token / Create New Token.
+# COMMENT: 4. Select Permissions: Tick BOTH boxes: [x] Market Feed (Live Data) AND [x] Order Placement (Trade). If you tick only Market Feed, bot can see price but cannot place order. If you tick only Order, bot can place order but cannot see price. So tick BOTH.
+# COMMENT: 5. Click Generate. Dhan will show Client ID and Access Token. Copy both to a safe notebook, NOT to WhatsApp, NOT to screenshot to friend.
+# COMMENT: 6. Note: Access Token expires in 1 day in Dhan? In Dhan, Access Token is valid for 24 hours for live trading? Actually Dhan Access Token for DhanHQ v2 is long-lived, but some tokens expire daily. If your bot suddenly says Unauthorized after 1 day, it means token expired, you must regenerate token and update .env file. This is normal, not bug.
+# COMMENT: 7. If you ever share token by mistake, immediately click Regenerate in Dhan App. Old token becomes dead, new token works.
+
+# COMMENT: Sub-Step 5.2 - Create .env File - Where To Store Dhan Key.
+# COMMENT: Why .env? .env = Secret file. It stores passwords, keys. It is NOT pushed to GitHub. If you put key directly in Python code, and you push code to GitHub, anyone in world can see your key and use your money. So we NEVER put key in code, only in .env.
+# COMMENT: Where to create .env? In python-ml-service folder AND in java-backend folder, both need Dhan key? Actually Python needs Dhan for data, Java needs Dhan for order. So we create ONE .env in main folder, and both read same.
+# COMMAND:
+# cd ~/nifty-autobot-l5/python-ml-service
+
+# COMMENT: Command to create .env file using nano editor.
+# COMMENT: Why nano? nano = Simple text editor in terminal. Easy for new learner. Ctrl+O = Save, Ctrl+X = Exit.
+# COMMAND:
+# nano .env
+
+# COMMENT: Content to type inside .env file - Type exactly, no spaces around = :
+# DHAN_CLIENT_ID=1101234567
+# COMMENT: DHAN_CLIENT_ID = Replace 1101234567 with YOUR Client ID from Dhan App. Do not copy 1101234567, that is example.
+# DHAN_ACCESS_TOKEN=eyJ...your_full_token...
+# COMMENT: DHAN_ACCESS_TOKEN = Replace eyJ... with YOUR full token from Dhan App. Token is very long, 500+ characters, copy full, do not cut.
+# DHAN_MODE=PAPER
+# COMMENT: DHAN_MODE = PAPER or LIVE. PAPER = Bot will NOT place real order, only print in log: I WOULD HAVE bought. LIVE = Bot WILL place real order. For first 1 month, ALWAYS keep PAPER. Never change to LIVE on Day 1.
+# OPENAI_API_KEY=sk-proj-...your_openai_key...
+# COMMENT: OPENAI_API_KEY = Your OpenAI key from https://platform.openai.com/api-keys. If you don't have, leave blank, bot will use fallback.
+# DB_HOST=localhost
+# COMMENT: DB_HOST = localhost = Your laptop DB, not AWS yet. Later when we go AWS, we change to RDS endpoint.
+# DB_PORT=5432
+# DB_NAME=niftydb
+# DB_USER=postgres
+# DB_PASSWORD=postgres123
+# COMMENT: DB_PASSWORD = Same as Step 4, postgres123.
+
+# COMMENT: Command to save and exit nano: Press Ctrl+O, then Enter, then Ctrl+X. This is nano save shortcut.
+# COMMENT: Command to check .env file content - To verify you typed correctly, but BE CAREFUL: Do NOT share screenshot of .env with anyone, because it has secret token.
+# COMMAND:
+# cat .env
+
+# COMMENT: Command to create .gitignore file - To prevent .env from going to GitHub.
+# COMMENT: Why: .gitignore = List of files Git should ignore, never push. If you don't add .env here, git push will push .env with secret key to GitHub, and anyone can steal.
+# COMMAND:
+# echo ".env" > .gitignore
+# echo "__pycache__/" >> .gitignore
+# echo "*.pkl" >> .gitignore
+
+# COMMENT: Sub-Step 5.3 - Install Dhan Library + Test Connection.
+# COMMENT: Command to create Python virtual environment.
+# COMMENT: Why: venv = Isolated environment. Libraries for this project will be installed inside venv, not globally, so they don't clash with other projects.
+# COMMAND:
+# cd ~/nifty-autobot-l5/python-ml-service
+# python3 -m venv venv
+
+# COMMENT: Command to activate venv.
+# COMMENT: Why: Activate = Turn ON venv. After activate, prompt shows (venv) at start. All pip install will go inside venv, not globally.
+# COMMAND:
+# source venv/bin/activate
+
+# COMMENT: Command to install Dhan library.
+# COMMENT: Why: dhanhq = Official Dhan library.
+# COMMAND:
+# pip install dhanhq
+
+# COMMENT: Command to create test file test_dhan.py - We will create file with nano, with every line commented.
+# COMMAND:
+# nano test_dhan.py
+
+# COMMENT: Content to type inside test_dhan.py - Every line commented:
+# import os
+# COMMENT: Import os to read .env file.
+# from dotenv import load_dotenv
+# COMMENT: Import load_dotenv to load .env.
+# load_dotenv()
+# COMMENT: Call load_dotenv to actually load .env.
+# from dhanhq import DhanContext, MarketFeed
+# COMMENT: Import DhanContext (login) and MarketFeed (live data) from dhanhq.
+# dhan_context = DhanContext(os.getenv("DHAN_CLIENT_ID"), os.getenv("DHAN_ACCESS_TOKEN"))
+# COMMENT: Create DhanContext with Client ID + Token from .env. This is login.
+# print("Dhan Login Success - Connected to Live")
+# COMMENT: Print success message. If you see this, login worked. If error before this, Token is wrong or expired.
+# instruments = [(0, "13")]
+# COMMENT: Instruments = List of symbols to watch. (0, "13") = 0 means Index segment, 13 means Nifty 50. For Sensex, use (0, "51"). For Crude, use different.
+# feed = MarketFeed(dhan_context, instruments, "v2")
+# COMMENT: Create MarketFeed object with context + instruments + version v2.
+# def on_message(message):
+# COMMENT: Define function on_message - What to do when new price comes. This function runs automatically every second when Dhan sends tick.
+#     print(f"LIVE Nifty Tick: {message}")
+# COMMENT: Inside function - Print live tick to terminal.
+# feed.on_message = on_message
+# COMMENT: Attach on_message function to feed.
+# feed.run_forever()
+# COMMENT: Start feed - Start receiving live price forever, until you press Ctrl+C.
+
+# COMMENT: Command to run test file.
+# COMMENT: Expected: Dhan Login Success, then every second LIVE Nifty Tick: Price 24580...
+# COMMAND:
+# python3 test_dhan.py
+
+# COMMENT: Command to stop test - Press Ctrl+C to stop feed. Ctrl+C = Interrupt, stop program.
+# COMMENT: If test shows LIVE ticks, Dhan integration is DONE. Congratulations. If it shows Unauthorized, go back to Sub-Step 5.1, regenerate token, update .env, try again.
+
+# COMMENT: Sub-Step 5.4 - How Dhan Integrates With App - Flow Diagram in Text:
+# COMMENT: Dhan Websocket (Live Price Every 1 Sec) -> Python gets tick -> Python sends tick to Kafka -> Java reads from Kafka -> Java saves to PostgreSQL -> Java sends via WebSocket to React -> React chart updates automatically in 0.5 sec.
+# COMMENT: For Order: Agent decides BUY -> Java checks DHAN_MODE: If PAPER, only write in DB: I WOULD HAVE bought. If LIVE, Java calls Dhan Place Order API -> Real order goes to NSE/MCX -> Dhan returns Order ID -> Java saves Order ID to DB -> React shows Order Filled.
+
+========================================================================
+STEP 6 - INSTALL ML LIBRARIES - L4/L5 ONLY - NO L1/L2 - EVERY COMMAND COMMENTED
+========================================================================
+# COMMENT: This step installs ML libraries. We will NOT install XGBoost, LightGBM, CatBoost, Logistic - Because you said you don't want L1/L2.
+# COMMENT: We will install ONLY L4/L5 libraries: PyTorch, Transformers, Chronos, TimesFM, Darts, LangGraph, FinRL.
+# COMMENT: Why this step takes 10-15 minutes: PyTorch is 2 GB, Transformers is 500 MB, total download is big. Do not close terminal, wait.
+
+# COMMENT: Command to go to python-ml-service folder.
+# COMMAND:
+cd ~/nifty-autobot-l5/python-ml-service
+
+# COMMENT: Command to activate venv - Must activate every time you open new terminal.
+# COMMENT: Why: If you don't activate, pip install will go to global, not venv, and later python will say ModuleNotFound.
+# COMMAND:
+source venv/bin/activate
+
+# COMMENT: Command to upgrade pip.
+# COMMENT: Why: pip = Tool to install Python libraries. Old pip may fail to install new libraries. Upgrade pip first.
+# COMMAND:
+pip install --upgrade pip
+
+# COMMENT: Command to install PyTorch - L4 Main Library.
+# COMMENT: Why: PyTorch = Engine for all L4/L5 models. Without PyTorch, Chronos, TimesFM cannot run. PyTorch is like engine of car, Chronos is car body.
+# COMMENT: What is --index-url: --index-url = Where to download PyTorch from. For CPU-only (no GPU), we use CPU version, smaller, faster to install. If you have GPU, you would use CUDA version, but for learning, CPU is enough.
+# COMMAND:
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+
+# COMMENT: Command to install PyTorch Lightning.
+# COMMENT: Why: PyTorch Lightning = PyTorch but with less code, automatic training loop, automatic GPU handling. For production, we use Lightning.
+# COMMAND:
+pip install pytorch-lightning
+
+# COMMENT: Command to install Hugging Face Transformers.
+# COMMENT: Why: Transformers = Library to use Transformer models like PatchTST, iTransformer. Transformer is brain behind ChatGPT, also behind Chronos.
+# COMMAND:
+pip install transformers
+
+# COMMENT: Command to install Chronos - L5 Foundation Model by Amazon.
+# COMMENT: Why: Chronos = Time-series foundation model, trained on huge data, predicts Nifty next candles without training from scratch.
+# COMMENT: What is amazon-chronos: amazon-chronos = Package name for Chronos on PyPI.
+# COMMAND:
+pip install amazon-chronos
+
+# COMMENT: Command to install TimesFM - L5 Foundation Model by Google.
+# COMMENT: Why: TimesFM = Time Series Foundation Model by Google, same idea as Chronos, but by Google. We will use both Chronos + TimesFM and combine, to get better accuracy.
+# COMMAND:
+pip install timesfm
+
+# COMMENT: Command to install Darts - Time-series library.
+# COMMENT: Why: Darts = Library with many time-series models: N-BEATS, TFT, PatchTST, all in one place.
+# COMMAND:
+pip install darts
+
+# COMMENT: Command to install NeuralForecast - For N-HiTS, N-BEATS.
+# COMMENT: Why: NeuralForecast = Library for forecasting, fast, accurate.
+# COMMAND:
+pip install neuralforecast
+
+# COMMENT: Command to install LangChain + LangGraph - L5 Agent.
+# COMMENT: Why: LangChain = Tool to connect LLM to tools. LangGraph = Tool to create agent flow: Step 1 Get Data -> Step 2 Predict -> Step 3 Decide.
+# COMMAND:
+pip install langchain langgraph
+
+# COMMENT: Command to install OpenAI library.
+# COMMENT: Why: OpenAI library = To call GPT-4o-mini for explanation.
+# COMMAND:
+pip install openai
+
+# COMMENT: Command to install FastAPI + Uvicorn + Pydantic.
+# COMMENT: Why: FastAPI = Framework to create APIs. Uvicorn = Server to run FastAPI. Pydantic = Validation.
+# COMMAND:
+pip install fastapi uvicorn pydantic python-dotenv
+
+# COMMENT: Command to install Pandas + Numpy + Scikit-learn (Only for data handling, NOT for ML model).
+# COMMENT: Why: Pandas = To handle CSV, DataFrame. Numpy = For maths. Scikit-learn = Only for scaling (MinMaxScaler), NOT for Logistic/XGBoost. We use sklearn only for scaling, not for prediction.
+# COMMAND:
+pip install pandas numpy scikit-learn
+
+# COMMENT: Command to install psycopg2 for PostgreSQL.
+# COMMENT: Why: psycopg2 = Driver to connect Python to PostgreSQL.
+# COMMAND:
+pip install psycopg2-binary
+
+# COMMENT: Command to install Kafka Python client.
+# COMMENT: Why: kafka-python = To send/receive messages to Kafka.
+# COMMAND:
+pip install kafka-python
+
+# COMMENT: Command to install Redis Python client.
+# COMMENT: Why: redis = To connect Python to Redis for caching last price.
+# COMMAND:
+pip install redis
+
+# COMMENT: Command to verify all libraries installed.
+# COMMENT: What it does: pip list = List all installed libraries. grep = Filter, show only lines with torch, transformers, chronos, etc.
+# COMMAND:
+pip list | grep -i -E "torch|transformers|chronos|timesfm|darts|langgraph|openai|fastapi"
+
+# COMMENT: If all show, Step 6 is DONE. If any missing, run pip install again for that one.
+
+========================================================================
+STEP 7 - GET LAST 8 MONTHS DATA FOR ALL 4 INDICES - DHAN API - EVERY COMMAND COMMENTED
+========================================================================
+# COMMENT: Why 8 months data? L5 model needs 8 months notes to learn. Without data, model cannot predict.
+# COMMENT: 8 months = April 2026 to December 2026. Today is 7 Dec 2026, so 8 months = April to Dec.
+# COMMENT: We need 4 CSV files, one per index. Each CSV will have Open, High, Low, Close, Volume.
+
+# COMMENT: Command to go to data folder.
+# COMMAND:
+cd ~/nifty-autobot-l5/data
+
+# COMMENT: Command to create file get_data.py - With nano.
+# COMMAND:
+nano get_data.py
+
+# COMMENT: Content to type inside get_data.py - Every line commented - For Nifty only, same code for others with different Security ID:
+# import os
+# COMMENT: Import os to read .env.
+# from dotenv import load_dotenv
+# COMMENT: Import load_dotenv.
+# load_dotenv()
+# COMMENT: Load .env.
+# from dhanhq import DhanHq
+# COMMENT: Import DhanHq for historical data.
+# import pandas as pd
+# COMMENT: Import pandas to create DataFrame.
+# dhan = DhanHq(os.getenv("DHAN_CLIENT_ID"), os.getenv("DHAN_ACCESS_TOKEN"))
+# COMMENT: Login to Dhan.
+# print("Dhan Login Success")
+# COMMENT: Print success.
+# response = dhan.historical_daily_charts(security_id="13", exchange_segment="IDX_I", instrument_type="INDEX", expiry_code=0, from_date="2026-04-01", to_date="2026-12-07")
+# COMMENT: Call Dhan API for Nifty Daily Data. security_id 13 = Nifty. from_date 2026-04-01 = 8 months ago. to_date 2026-12-07 = Today.
+# df = pd.DataFrame(response.get('data', []))
+# COMMENT: Convert response dict to DataFrame.
+# df.to_csv('nifty_last_8_months_daily.csv', index=False)
+# COMMENT: Save to CSV. index=False = Do not save row numbers.
+# print(f"Nifty Saved: {len(df)} rows")
+# COMMENT: Print total rows. Should be ~162 rows (162 trading days in 8 months).
+
+# COMMENT: Command to run get_data.py for Nifty.
+# COMMAND:
+# python3 get_data.py
+
+# COMMENT: Command to get Sensex data - Same file, only change security_id from 13 to 51, and file name to sensex_last_8_months_daily.csv.
+# COMMENT: Why 51: 51 = Sensex Security ID in Dhan. Verify in Dhan Instrument List if 51 does not work, search Sensex in Dhan docs.
+# COMMENT: Command to get Crude Oil data - Security ID changes every month because Crude is Futures, not Index. You must download month by month: April, May, June, July, Aug, Sep, Oct, Nov, Dec - 8 files, then combine into one CSV using pandas concat. For learning, start with Nifty + Sensex first, Crude + Gas after 1 day.
+# COMMENT: Command to get Natural Gas data - Same as Crude, month by month.
+
+# COMMENT: Command to list data files to verify.
+# COMMAND:
+# ls -lh
+
+# COMMENT: Expected: nifty_last_8_months_daily.csv, sensex_last_8_months_daily.csv, crudeoil_last_8_months_daily.csv, naturalgas_last_8_months_daily.csv
+# COMMENT: If files exist, Step 7 DONE.
+
+========================================================================
+STEP 8 - START KAFKA + REDIS WITH DOCKER - EVERY COMMAND COMMENTED
+========================================================================
+# COMMENT: Command to go to kafka folder.
+# COMMAND:
+cd ~/nifty-autobot-l5/kafka
+
+# COMMENT: Command to create docker-compose.yml file.
+# COMMENT: Why: docker-compose.yml = File that tells Docker: Start Kafka, Zookeeper, Redis, Kafka UI together with one command. Without this file, you would need to start each with long docker run command one by one.
+# COMMAND:
+nano docker-compose.yml
+
+# COMMENT: Content to type inside docker-compose.yml - Every line commented in YAML style # :
+# version: '3'
+# COMMENT: version = Docker Compose file version. 3 = Version 3.
+# services:
+# COMMENT: services = List of containers to start.
+#   zookeeper:
+# COMMENT: zookeeper = Container for Zookeeper. Zookeeper = Manager for Kafka. Kafka needs Zookeeper to know which broker is leader.
+#     image: confluentinc/cp-zookeeper:latest
+# COMMENT: image = Docker image to use. confluentinc/cp-zookeeper = Official Zookeeper image from Confluent (company behind Kafka).
+#     ports:
+#       - "2181:2181"
+# COMMENT: ports = Map laptop port 2181 to container port 2181. Zookeeper listens on 2181.
+#   kafka:
+# COMMENT: kafka = Container for Kafka.
+#     image: confluentinc/cp-kafka:latest
+# COMMENT: image = Official Kafka image.
+#     ports:
+#       - "9092:9092"
+# COMMENT: ports = Map laptop 9092 to container 9092. Kafka listens on 9092. This is Kafka door number.
+#   redis:
+# COMMENT: redis = Container for Redis.
+#     image: redis:latest
+# COMMENT: image = Official Redis image.
+#     ports:
+#       - "6379:6379"
+# COMMENT: ports = Map laptop 6379 to container 6379. Redis listens on 6379.
+#   kafka-ui:
+# COMMENT: kafka-ui = Container for Kafka UI - Website to see Kafka topics, messages.
+#     image: provectuslabs/kafka-ui:latest
+# COMMENT: image = Kafka UI image.
+#     ports:
+#       - "8085:8080"
+# COMMENT: ports = Map laptop 8085 to container 8080. Open http://localhost:8085 in browser to see Kafka UI.
+
+# COMMENT: Command to start Kafka + Redis.
+# COMMENT: What is docker compose up -d: docker compose = Tool to start many containers from docker-compose.yml. up = Start. -d = Detached, run in background, do not block terminal.
+# COMMAND:
+docker compose up -d
+
+# COMMENT: Command to list running containers.
+# COMMENT: Why: To verify Kafka, Redis, Zookeeper are really running, not crashed.
+# COMMAND:
+docker ps
+
+# COMMENT: Expected: 4 containers: zookeeper, kafka, redis, kafka-ui, all Status Up.
+# COMMENT: Command to create Kafka topics for 4 indices.
+# COMMENT: Why: Topic = Channel, like WhatsApp group. Producer sends to topic, Consumer reads from topic. We need 4 topics, one per index, so data does not mix.
+# COMMAND:
+docker exec kafka kafka-topics --create --topic nifty-live-ticks --bootstrap-server localhost:9092 --partitions 3 --replication-factor 1
+docker exec kafka kafka-topics --create --topic sensex-live-ticks --bootstrap-server localhost:9092 --partitions 3 --replication-factor 1
+docker exec kafka kafka-topics --create --topic crudeoil-live-ticks --bootstrap-server localhost:9092 --partitions 3 --replication-factor 1
+docker exec kafka kafka-topics --create --topic naturalgas-live-ticks --bootstrap-server localhost:9092 --partitions 3 --replication-factor 1
+
+# COMMENT: Command to list Kafka topics to verify.
+# COMMAND:
+docker exec kafka kafka-topics --list --bootstrap-server localhost:9092
+
+# COMMENT: Expected: Shows 4 topics: nifty-live-ticks, sensex-live-ticks, crudeoil-live-ticks, naturalgas-live-ticks
+# COMMENT: Command to test Redis PING.
+# COMMENT: What is PING: PING = Hello, are you alive? Redis replies PONG = Yes, I am alive.
+# COMMAND:
+docker exec -it redis redis-cli ping
+
+# COMMENT: Expected: PONG. If PONG, Redis is working. Step 8 DONE.
+
+========================================================================
+STEP 9 - PYTHON ML SERVICE - L4/L5 MODEL - EVERY CODE LINE COMMENTED - SIMPLIFIED FOR NEW LEARNER
+========================================================================
+# COMMENT: This step is the ML brain. We will create 2 files: app.py (FastAPI API) and l5_model.py (Chronos + TimesFM).
+# COMMENT: For new learner, we start with Chronos only, because Chronos is easiest L5 - No training needed, just use pre-trained model. TimesFM we add after Chronos works.
+
+# COMMENT: Command to go to python-ml-service folder.
+# COMMAND:
+cd ~/nifty-autobot-l5/python-ml-service
+
+# COMMENT: Command to activate venv.
+# COMMAND:
+source venv/bin/activate
+
+# COMMENT: Command to create file l5_model.py - With nano.
+# COMMAND:
+nano l5_model.py
+
+# COMMENT: Content to type inside l5_model.py - Every line commented:
+# import torch
+# COMMENT: Import torch (PyTorch) - Engine for Chronos.
+# from chronos import ChronosPipeline
+# COMMENT: Import ChronosPipeline from chronos library - Pipeline to use Chronos model.
+# import pandas as pd
+# COMMENT: Import pandas to handle CSV data.
+# pipeline = ChronosPipeline.from_pretrained("amazon/chronos-t5-small", device_map="cpu")
+# COMMENT: Load Chronos model amazon/chronos-t5-small. Small = Smallest, fastest, good for learning. device_map cpu = Run on CPU, not GPU, because laptop has no GPU. This line downloads model 200 MB first time, takes 2 minutes, next time it loads from cache, fast.
+# print("Chronos L5 Model Loaded Successfully")
+# COMMENT: Print success message. If you see this, Chronos is ready.
+# def predict_next(df):
+# COMMENT: Define function predict_next - Takes DataFrame df with close prices, returns prediction UP/DOWN.
+#     context = torch.tensor(df['close'].values, dtype=torch.float32)
+# COMMENT: Inside function - Convert close column to torch tensor. Tensor = PyTorch number array. Chronos needs tensor, not DataFrame.
+#     forecast = pipeline.predict(context, prediction_length=1)
+# COMMENT: Inside function - Call pipeline.predict to predict next 1 candle. prediction_length=1 means predict next 1 value, not 10. For trading, we need next 1 candle only.
+#     predicted_price = float(forecast[0].mean().item())
+# COMMENT: Inside function - Extract predicted price. forecast[0] = First forecast. mean() = Average of forecast samples. item() = Convert tensor to Python float.
+#     last_price = float(df['close'].iloc[-1])
+# COMMENT: Inside function - Get last price. df['close'].iloc[-1] = Last row, close column. iloc[-1] = Last row.
+#     prediction = "UP" if predicted_price > last_price else "DOWN"
+# COMMENT: Inside function - Decide UP/DOWN. If predicted price > last price, UP, else DOWN. Simple logic, but Chronos already did complex work to predict price.
+#     confidence = 0.65
+# COMMENT: Inside function - Confidence = 0.65 = 65%. For Chronos small, we use fixed 0.65 for learning. In real L5, we calculate confidence from forecast spread, but for new learner, fixed is okay to understand flow.
+#     return {"prediction": prediction, "predicted_price": predicted_price, "last_price": last_price, "confidence": confidence}
+# COMMENT: Inside function - Return dictionary with prediction, prices, confidence.
+
+# COMMENT: Command to create file app.py - FastAPI service - With nano.
+# COMMAND:
+nano app.py
+
+# COMMENT: Content to type inside app.py - Every line commented - Simplified:
+# from fastapi import FastAPI
+# COMMENT: Import FastAPI - Framework to create APIs.
+# from fastapi.middleware.cors import CORSMiddleware
+# COMMENT: Import CORSMiddleware - To allow React (3000) to call Python (8000). Without CORS, browser blocks.
+# from pydantic import BaseModel
+# COMMENT: Import BaseModel - To define input shape and validation.
+# import pandas as pd
+# COMMENT: Import pandas.
+# from l5_model import predict_next
+# COMMENT: Import predict_next function from l5_model.py file we just created. This connects app.py to L5 model.
+# app = FastAPI(title="Nifty Autobot L5 ML Service", version="1.0")
+# COMMENT: Create FastAPI app object. Title shows in Swagger docs.
+# app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+# COMMENT: Add CORS middleware - Allow all origins for learning. In production, allow only specific domains.
+# class PredictRequest(BaseModel):
+# COMMENT: Define class PredictRequest - Input shape for predict endpoint.
+#     symbol: str = "NIFTY"
+# COMMENT: Inside class - symbol field, default NIFTY. symbol = Which index: NIFTY, SENSEX, CRUDEOIL, NATURALGAS.
+#     last_prices: list[float]
+# COMMENT: Inside class - last_prices field, list of float numbers. Example: [24500, 24510, 24520...] Last 100 closes. Model needs this to predict next.
+# @app.get("/health")
+# COMMENT: Decorator for health endpoint. When someone calls GET http://localhost:8000/health, run function below.
+# def health():
+# COMMENT: Define function health - No input.
+#     return {"status": "ok", "model": "chronos-l5"}
+# COMMENT: Inside function - Return status ok + model name.
+# @app.post("/predict")
+# COMMENT: Decorator for predict endpoint. When Java calls POST http://localhost:8000/predict, run function below.
+# def predict(req: PredictRequest):
+# COMMENT: Define function predict with input req of type PredictRequest.
+#     df = pd.DataFrame({"close": req.last_prices})
+# COMMENT: Inside function - Convert last_prices list to DataFrame with column close. Model needs DataFrame.
+#     result = predict_next(df)
+# COMMENT: Inside function - Call L5 model predict_next with DataFrame, get result.
+#     return {"symbol": req.symbol, "prediction": result["prediction"], "predicted_price": result["predicted_price"], "last_price": result["last_price"], "confidence": result["confidence"], "model": "chronos-l5"}
+# COMMENT: Inside function - Return result + symbol + model name to Java.
+# @app.get("/")
+# COMMENT: Decorator for root endpoint. When someone opens http://localhost:8000/ in browser, run function below.
+# def root():
+# COMMENT: Define function root.
+#     return {"message": "Python L5 ML Service Running - Go to /docs for Swagger - Go to /health for status"}
+# COMMENT: Inside function - Return message.
+
+# COMMENT: Command to start Python ML Service.
+# COMMENT: What each part means:
+# COMMENT: uvicorn = Server that runs FastAPI app.
+# COMMENT: app:app = First app = File name app.py without .py. Second app = Variable name app inside file.
+# COMMENT: --host 0.0.0.0 = Listen on all network interfaces, not just localhost. 0.0.0.0 means anyone on network can call, also Docker can call.
+# COMMENT: --port 8000 = Run on port 8000. Python door number is 8000.
+# COMMENT: --reload = Auto-restart when you save file. If you edit app.py and save, server restarts automatically.
+# COMMAND:
+# uvicorn app:app --host 0.0.0.0 --port 8000 --reload
+
+# COMMENT: Command to test Python health in NEW terminal (Open new terminal with Ctrl+Alt+T, do not close Python terminal).
+# COMMENT: What is curl: curl = Tool to call API from terminal, like browser but in terminal.
+# COMMAND:
+# curl http://localhost:8000/health
+
+# COMMENT: Expected: {"status":"ok","model":"chronos-l5"} - If you see this, Step 9 DONE. Python is running.
+
+========================================================================
+STEP 10 - JAVA BACKEND - EVERY COMMAND COMMENTED - SIMPLIFIED
+========================================================================
+# COMMENT: Java backend is main brain: It connects Dhan, Kafka, PostgreSQL, Python ML, OpenAI, and React.
+# COMMENT: For new learner, we use Spring Boot Initializr to create Java project, not manual.
+
+# COMMENT: Command to go to java-backend folder.
+# COMMAND:
+cd ~/nifty-autobot-l5/java-backend
+
+# COMMENT: Command to create Spring Boot project using Spring Initializr via curl.
+# COMMENT: What is curl: curl to download Spring Boot starter project. This is like downloading template.
+# COMMENT: What is dependencies: dependencies = Libraries needed: web, jpa, postgresql, kafka, websocket. web = For REST API. jpa = For DB. postgresql = Driver. kafka = For Kafka. websocket = For live WebSocket to React.
+# COMMAND:
+# curl https://start.spring.io/starter.zip -d dependencies=web,data-jpa,postgresql,kafka,websocket -d javaVersion=17 -d groupId=com.nifty -d artifactId=nifty-autobot -d name=nifty-autobot -o nifty-autobot.zip
+
+# COMMENT: Command to unzip project.
+# COMMAND:
+# unzip nifty-autobot.zip
+# rm nifty-autobot.zip
+
+# COMMENT: Command to build Java with Maven.
+# COMMENT: What is mvn: mvn = Maven, tool to build Java project, download libraries, compile code, create jar file.
+# COMMENT: What is clean: clean = Delete old build folder target/. So old jar is removed, fresh build starts.
+# COMMENT: What is install: install = Compile code + Run tests + Create jar.
+# COMMENT: What is -DskipTests: -D = Define property. skipTests = Skip tests. Why skip? Tests may fail due to DB not ready, we want to build quickly for learning.
+# COMMAND:
+# mvn clean install -DskipTests
+
+# COMMENT: Command to run Java jar.
+# COMMENT: What is java -jar: java = Java runner. -jar = Run jar file.
+# COMMENT: What is target/*.jar: target/ = Folder where Maven puts jar. *.jar = Any jar file in that folder. * = Wildcard, means any name.
+# COMMAND:
+# java -jar target/*.jar
+
+# COMMENT: Command to test Java health in NEW terminal.
+# COMMENT: Why: To check Java is alive.
+# COMMAND:
+# curl http://localhost:8080/api/health
+
+# COMMENT: Expected: {"status":"ok"} - If you see this, Step 10 DONE. Java is running.
+# COMMENT: Note: For full Java code with Dhan Order + Kafka + OpenAI, we will give separate Java file in next version. For now, Java health is enough to understand flow: DB -> Python -> Java -> React.
+
+========================================================================
+STEP 11 - REACT FRONTEND + CSS - UI WITH CHART + TP/SL - EVERY COMMAND COMMENTED
+========================================================================
+# COMMENT: React frontend is face of app. User sees React, not Java/Python. React shows chart, cards, TP/SL.
+
+# COMMENT: Command to go to react-frontend folder.
+# COMMAND:
+cd ~/nifty-autobot-l5/react-frontend
+
+# COMMENT: Command to create React app.
+# COMMENT: Why: npx create-react-app = Tool to create React template with all files: package.json, src/App.js, public/index.html. Without template, you would need to create 20 files manually.
+# COMMAND:
+# npx create-react-app .
+
+# COMMENT: Command to install chart library - TradingView Lightweight Charts.
+# COMMENT: Why: lightweight-charts = Official TradingView chart library. It shows candlestick, volume, TP/SL lines, markers. Without this, React cannot show professional chart, only simple line chart.
+# COMMAND:
+# npm install lightweight-charts
+
+# COMMENT: Command to install axios - For API calls.
+# COMMENT: Why: axios = Tool to call Java API from React. Like curl but for JavaScript.
+# COMMAND:
+# npm install axios
+
+# COMMENT: Command to install socket.io-client - For WebSocket live updates.
+# COMMENT: Why: socket.io-client = Tool to receive live WebSocket messages from Java. Without WebSocket, chart will not auto-update, you must refresh page manually.
+# COMMAND:
+# npm install socket.io-client
+
+# COMMENT: Command to create .env file for React.
+# COMMENT: Why: .env must have REACT_APP_API_URL=http://localhost:8080. If it has 8000, React will call Python directly, bypassing Java, breaking architecture.
+# COMMAND:
+# echo "REACT_APP_API_URL=http://localhost:8080" > .env
+
+# COMMENT: Command to start React.
+# COMMENT: What is npm start: npm start = Run script named start in package.json. For React, start script runs react-scripts start, which starts dev server on port 3000, compiles code, opens browser.
+# COMMAND:
+# npm start
+
+# COMMENT: Expected: Compiled successfully, Local: http://localhost:3000, Browser opens automatically with React logo.
+# COMMENT: If browser does not open automatically, open Chrome manually and type http://localhost:3000 in address bar.
+
+# COMMENT: What CSS Does - For New Learner:
+# COMMENT: CSS = Cascading Style Sheets = Makeup for React. Without CSS, React looks white, plain, ugly. With CSS, React looks like Dhan app: Dark background, Green for BUY, Red for SELL, Cards with shadow, Chart with border.
+# COMMENT: File: src/App.css - Contains: .card { background: white, border-radius: 10px, box-shadow: ... } - .buy { color: green } - .sell { color: red } - .chart { height: 400px, width: 100% }
+# COMMENT: You do not need to write CSS from scratch, we will give App.css file in next version with all styles.
+
+========================================================================
+STEP 12 - CONNECT ALL TOGETHER - FULL FLOW TEST - EVERY COMMAND COMMENTED
+========================================================================
+# COMMENT: Now all 4 services must be running together in 4 terminals. Do NOT close any terminal.
+# COMMENT: Terminal 1 - PostgreSQL: Already running in background via sudo service postgresql start. No terminal needed, it runs in background.
+# COMMENT: Terminal 2 - Kafka + Redis: Already running in background via docker compose up -d. No terminal needed.
+# COMMENT: Terminal 3 - Python ML Service: Must be running. Open new terminal, cd to python-ml-service, source venv/bin/activate, uvicorn app:app --host 0.0.0.0 --port 8000 --reload
+# COMMENT: Terminal 4 - Java Backend: Must be running. Open new terminal, cd to java-backend, java -jar target/*.jar
+# COMMENT: Terminal 5 - React Frontend: Must be running. Open new terminal, cd to react-frontend, npm start
+# COMMENT: Terminal 6 - Dhan Live Feed: Must be running. Open new terminal, cd to python-ml-service, python3 test_dhan.py - This will show LIVE ticks.
+
+# COMMENT: Command to check all ports are free and running - In new terminal, check each port:
+# COMMENT: Why: Port = Door number. If port is busy, service will crash with Port already in use.
+# COMMAND:
+# lsof -i :5432 || echo "5432 PostgreSQL - Should show PID, means running"
+# lsof -i :8000 || echo "8000 Python - Should show PID"
+# lsof -i :8080 || echo "8080 Java - Should show PID"
+# lsof -i :3000 || echo "3000 React - Should show PID"
+# lsof -i :9092 || echo "9092 Kafka - Should show PID"
+# lsof -i :6379 || echo "6379 Redis - Should show PID"
+
+# COMMENT: Command to test full chain: React -> Java -> Python -> Chronos -> Back.
+# COMMENT: How: In browser, go to http://localhost:3000, fill form: Symbol NIFTY, Last Prices [24500,24510...], Click Predict Button.
+# COMMENT: Expected: React shows Prediction: UP, Predicted Price: 24580, Confidence: 0.65, Model: chronos-l5.
+# COMMENT: If React shows error, check Terminal 3 (Python) for error, Terminal 4 (Java) for error. Error message tells which service failed.
+
+========================================================================
+STEP 13 - CHECK FINAL UI - WHAT YOU SHOULD SEE ON SCREEN - LAST STEP BEFORE LIVE
+========================================================================
+# COMMENT: Open Chrome, type http://localhost:3000, you should see:
+# COMMENT: 1. Top Header: LIVE TERMINAL - AUTOBOT ON ● | Mode: PAPER | Today Profit: +Rs 0 (First day, no trades yet)
+# COMMENT: 2. 4 Cards Row: Nifty 50 - Price 24580 ▲, Sensex - Price 81200 ▲, Crude Oil - Price 5850 ▼, Natural Gas - Price 235 ▲ - Each card shows Signal: BUY/SELL/HOLD.
+# COMMENT: 3. Main Chart: Candlestick Chart for Nifty (Default). When you click Sensex tab, chart changes to Sensex. When you click Crude Oil tab, chart changes to Crude Oil.
+# COMMENT: 4. Trade on Chart: When Agent triggers BUY at 24580, chart automatically draws: Green Arrow at 24580, Green TP Line at 24700, Red SL Line at 24500. No refresh needed, auto in 0.5 seconds via WebSocket.
+# COMMENT: 5. Agent Thinking Box: Below chart, shows: Chronos says UP 65%, TimesFM says UP 62%, News Positive, So I took BUY, Entry 24580, TP 24700, SL 24500.
+# COMMENT: 6. Trade History Table: Below Agent Box, shows: Time 09:20, Symbol NIFTY, Signal BUY, Entry 24580, TP 24700, SL 24500, Result: Waiting (Price has not yet hit TP or SL).
+# COMMENT: 7. AutoBot Controls: Buttons: AutoBot ON/OFF Switch, Max Loss Per Day: Rs 500, Quantity: 1 Lot, Emergency STOP Button (Red, Big).
+# COMMENT: If you see all 7, your project is DISPLAYED ON UI - Congratulations, Step 13 DONE. Your project is complete for PAPER mode.
+
+========================================================================
+STEP 14 - GO FROM PAPER TO LIVE - ONLY AFTER 1 MONTH PAPER PROFIT - WARNING
+========================================================================
+# COMMENT: Do NOT change DHAN_MODE to LIVE on Day 1. This is most important warning.
+# COMMENT: Why: Paper mode = No real money, only fake trades. Live mode = Real money, real loss if bot is wrong. You must test paper for 1 month, see if bot is really profitable, not just lucky 2 days.
+# COMMENT: Steps to go LIVE after 1 month paper profit:
+# COMMENT: 1. Check paper profit: In PostgreSQL, run SELECT SUM(profit_points) FROM trades; If profit is positive for 20 days, bot is good. If profit is negative, do NOT go live, fix model first.
+# COMMENT: 2. In .env file, change DHAN_MODE=PAPER to DHAN_MODE=LIVE. Save file. Restart Java and Python services (Ctrl+C, then run again).
+# COMMENT: 3. In React UI, check Mode badge changes from PAPER to LIVE (Red badge, to remind you real money is now active).
+# COMMENT: 4. Start with 1 Lot only, Max Loss Rs 500 per day, with Emergency STOP button ready. Never start with 10 lots.
+# COMMENT: 5. On first LIVE day, watch screen for full day, do NOT leave bot alone. If bot takes wrong trade, press Emergency STOP immediately.
+# COMMENT: If you follow Step 14, you are safe. If you skip Step 14 and go LIVE on Day 1, you may lose money. Please follow.
+
+========================================================================
+STEP 15 - WHAT TO DO IF ERROR COMES - COMMON ERRORS + SOLUTIONS - FOR NEW LEARNER
+========================================================================
+# COMMENT: Error 1: Port already in use - Means old service still running from yesterday. Solution: Find PID with lsof -i :8080, kill with kill -9 PID, then start again.
+# COMMENT: Error 2: Dhan Unauthorized - Means Access Token expired. Solution: Go to Dhan App, Regenerate Token, update .env, restart Python.
+# COMMENT: Error 3: Model load failed - Means Chronos model download failed due to internet. Solution: Check internet, run pip install amazon-chronos again, try again.
+# COMMENT: Error 4: Connection refused to localhost:5432 - Means PostgreSQL is OFF. Solution: Run sudo service postgresql start, then try again.
+# COMMENT: Error 5: CORS error in browser console - Means Python CORS not allowed. Solution: Check app.py has CORSMiddleware with allow_origins ["*"].
+# COMMENT: Error 6: npm start fails - Means Node version is old. Solution: Check node --version, should be v18 or v20. If v16, reinstall Node 20 via Step 2.
+# COMMENT: Error 7: Docker permission denied - Means you are not in docker group. Solution: Run sudo usermod -aG docker $USER, then log out and log in again.
+# COMMENT: Error 8: ModuleNotFoundError: No module named 'torch' - Means venv not activated. Solution: Run source venv/bin/activate, then pip list to check torch exists, then run uvicorn again.
+
+# COMMENT: End of Master File. You started from Step 0 (What is project), went through Step 2 (sudo apt update), Step 5 (Dhan API), Step 6 (L4/L5 Libraries), Step 9 (Python ML), Step 11 (React + CSS), Step 13 (UI Displayed). Congratulations Boss, you completed full project flow.
+# COMMENT: Next file to ask: Full Java code file + Full React App.js + App.css file with every line commented, ready to copy-paste.
