@@ -1,0 +1,1120 @@
+import os
+import json
+
+import numpy as np
+import pandas as pd
+
+import torch
+import tensorflow as tf
+
+from dotenv import load_dotenv
+
+
+from sklearn.ensemble import IsolationForest
+
+from sklearn.cluster import (
+    KMeans,
+    DBSCAN,
+    AgglomerativeClustering
+)
+
+from sklearn.decomposition import PCA
+
+from sklearn.mixture import GaussianMixture
+
+
+from transformers import (
+    AutoTokenizer,
+    AutoModel
+)
+
+from sentence_transformers import SentenceTransformer
+
+try:
+    from chronos import ChronosPipeline
+except Exception:
+    ChronosPipeline = None
+
+
+
+import gymnasium as gym
+
+try:
+    from stable_baselines3 import PPO
+except Exception:
+    PPO = None
+
+
+
+try:
+    import chromadb
+except Exception:
+    chromadb = None
+
+try:
+    import faiss
+except Exception:
+    faiss = None
+
+
+
+try:
+    import redis
+except Exception:
+    redis = None
+
+
+
+from redis_postgres import (
+    save_tick,
+    get_tick,
+    get_history,
+    save_signal,
+    save_trade,
+    get_last_100_prices,
+    init_db
+)
+
+
+load_dotenv()
+
+init_db()
+
+
+# ==========================
+# Global Objects
+# ==========================
+
+chronos_pipeline = None
+embed_model = None
+redis_client = None
+chroma_client = None
+chroma_collection = None
+faiss_index = None
+openai_client = None
+anthropic_client = None
+
+
+
+
+# ==========================
+# Chronos Forecast Model
+# ==========================
+
+try:
+    if ChronosPipeline is not None:
+        chronos_pipeline = ChronosPipeline.from_pretrained(
+            "amazon/chronos-t5-small",
+            device_map="cpu"
+        )
+        print("Chronos loaded successfully")
+except Exception as e:
+    print(f"Chronos load failed: {e}")
+    chronos_pipeline = None
+
+
+
+# ==========================
+# Sentence Transformer
+# ==========================
+
+try:
+    embed_model = SentenceTransformer(
+        "all-MiniLM-L6-v2"
+    )
+    print("Embedding model loaded")
+except Exception as e:
+    print(f"Embedding model failed: {e}")
+    embed_model = None
+
+
+
+# ==========================
+# Redis
+# ==========================
+
+try:
+    if redis is not None:
+        redis_client = redis.Redis(
+            host="localhost",
+            port=6379,
+            decode_responses=True
+        )
+
+        redis_client.ping()
+
+        print("Redis connected")
+
+except Exception as e:
+    print(f"Redis connection failed: {e}")
+    redis_client = None
+
+
+
+# ==========================
+# ChromaDB
+# ==========================
+
+try:
+
+    if chromadb is not None:
+
+        chroma_client = chromadb.PersistentClient(
+            path="./chroma_db"
+        )
+
+        chroma_collection = (
+            chroma_client.get_or_create_collection(
+                name="nifty_memory"
+            )
+        )
+
+        print("ChromaDB loaded")
+
+except Exception as e:
+
+    print(f"ChromaDB failed: {e}")
+
+    chroma_client = None
+    chroma_collection = None
+
+
+
+
+# ==========================
+# FAISS
+# ==========================
+
+try:
+
+    if faiss is not None:
+
+        faiss_index = faiss.IndexFlatL2(384)
+
+        print("FAISS index created")
+
+except Exception as e:
+
+    print(f"FAISS failed: {e}")
+
+    faiss_index = None
+
+
+# ==========================
+# OpenAI Client
+# ==========================
+
+try:
+
+    openai_key = os.getenv(
+        "OPENAI_API_KEY"
+    )
+
+    if openai_key:
+
+        openai_client = OpenAI(
+            api_key=openai_key
+        )
+
+        print("OpenAI client created")
+
+except Exception as e:
+
+    print(f"OpenAI failed: {e}")
+
+    openai_client = None
+
+
+
+
+
+# ==========================
+# Reinforcement Learning Environment
+# ==========================
+
+class NiftyTradingEnv(gym.Env):
+
+    def __init__(self, df):
+
+        super().__init__()
+
+        self.df = df.reset_index(drop=True)
+
+        self.current_step = 0
+
+        self.balance = 100000.0
+
+        self.
+
+
+
+def unsupervised_analysis(df):
+
+# ==========================
+# Unsupervised Learning
+# ==========================
+
+def unsupervised_analysis(df):
+
+    closes = df[["close"]].values
+
+    results = {}
+
+    try:
+
+        kmeans = KMeans(
+            n_clusters=3,
+            n_init=10,
+            random_state=42
+        )
+
+        clusters = kmeans.fit_predict(closes)
+
+        results["kmeans"] = clusters.tolist()
+
+    except Exception as e:
+
+        results["kmeans_error"] = str(e)
+
+    try:
+
+        pca = PCA(
+            n_components=1
+        )
+
+        pca_values = pca.fit_transform(closes)
+
+        results["pca"] = (
+            pca_values
+            .flatten()
+            .tolist()
+        )
+
+    except Exception as e:
+
+        results["pca_error"] = str(e)
+
+    try:
+
+        isolation_forest = IsolationForest(
+            contamination=0.05,
+            random_state=42
+        )
+
+        anomalies = isolation_forest.fit_predict(
+            closes
+        )
+
+        results["anomalies"] = (
+            anomalies.tolist()
+        )
+
+    except Exception as e:
+
+        results["anomaly_error"] = str(e)
+
+    try:
+
+        dbscan = DBSCAN(
+            eps=50,
+            min_samples=3
+        )
+
+        dbscan_labels = (
+            dbscan.fit_predict(closes)
+        )
+
+        results["dbscan"] = (
+            dbscan_labels.tolist()
+        )
+
+    except Exception as e:
+
+        results["dbscan_error"] = str(e)
+
+    try:
+
+        gmm = GaussianMixture(
+            n_components=3,
+            random_state=42
+        )
+
+        gmm_labels = (
+            gmm.fit_predict(closes)
+        )
+
+        results["gmm"] = (
+            gmm_labels.tolist()
+        )
+
+    except Exception as e:
+
+        results["gmm_error"] = str(e)
+
+    return results
+
+
+
+# ==========================
+# Deep Learning Prediction
+# ==========================
+
+def deep_learning_predict(df):
+
+    try:
+
+        closes = torch.tensor(
+            df["close"].values,
+            dtype=torch.float32
+        )
+
+        model = torch.nn.Sequential(
+
+            torch.nn.Linear(1, 64),
+
+            torch.nn.ReLU(),
+
+            torch.nn.Linear(64, 64),
+
+            torch.nn.ReLU(),
+
+            torch.nn.Linear(64, 1)
+
+        )
+
+        with torch.no_grad():
+
+            torch_prediction = model(
+                closes[-1].reshape(1, 1)
+            )
+
+        torch_value = float(
+            torch_prediction.item()
+        )
+
+    except Exception as e:
+
+        torch_value = 0.0
+
+    try:
+
+        tf_model = tf.keras.Sequential([
+
+            tf.keras.layers.Dense(
+                64,
+                activation="relu",
+                input_shape=(1,)
+            ),
+
+            tf.keras.layers.Dense(1)
+
+        ])
+
+        tf_available = True
+
+    except Exception:
+
+        tf_available = False
+
+    try:
+
+        if jnp is not None:
+
+            jax_values = jnp.array(
+                df["close"].values[-5:]
+            )
+
+            jax_mean = float(
+                jnp.mean(jax_values)
+            )
+
+        else:
+
+            jax_mean = float(
+                df["close"]
+                .tail(5)
+                .mean()
+            )
+
+    except Exception:
+
+        jax_mean = float(
+            df["close"]
+            .tail(5)
+            .mean()
+        )
+
+    return {
+
+        "torch_prediction": torch_value,
+
+        "tensorflow_loaded": tf_available,
+
+        "jax_mean": jax_mean
+
+    }
+
+
+
+def transformers_predict(df):
+
+
+# ==========================
+# Transformer Prediction
+# ==========================
+
+def transformers_predict(df):
+
+    try:
+
+        tokenizer = AutoTokenizer.from_pretrained(
+            "distilbert-base-uncased"
+        )
+
+        model = AutoModel.from_pretrained(
+            "distilbert-base-uncased"
+        )
+
+        current_close = float(
+            df["close"].iloc[-1]
+        )
+
+        previous_close = float(
+            df["close"].iloc[-2]
+        )
+
+        market_text = (
+            f"Nifty trend close {current_close} "
+            f"previous {previous_close}"
+        )
+
+        inputs = tokenizer(
+            market_text,
+            return_tensors="pt",
+            truncation=True,
+            max_length=64,
+            padding=True
+        )
+
+        with torch.no_grad():
+
+            outputs = model(**inputs)
+
+            transformer_score = float(
+                outputs.last_hidden_state
+                .mean()
+                .item()
+            )
+
+        signal = (
+            "BUY"
+            if transformer_score > 0
+            else "SELL"
+        )
+
+        return {
+
+            "signal": signal,
+
+            "transformer_score": transformer_score,
+
+            "input_text": market_text
+
+        }
+
+    except Exception as e:
+
+        return {
+
+            "signal": "HOLD",
+
+            "transformer_score": 0.0,
+
+            "error": str(e)
+
+        }
+
+
+# ==========================
+# Reinforcement Learning
+# ==========================
+
+def reinforcement_predict(df):
+
+    # Stable-Baselines3 not installed
+    if PPO is None:
+
+        return {
+
+            "rl_action": 0,
+
+            "rl_signal": "HOLD",
+
+            "reason": "PPO library not available"
+
+        }
+
+    try:
+
+        env = NiftyTradingEnv(df)
+
+        model = PPO(
+            "MlpPolicy",
+            env,
+            verbose=0
+        )
+
+        model.learn(
+            total_timesteps=200
+        )
+
+        observation, _ = env.reset()
+
+        action, _ = model.predict(
+            observation
+        )
+
+        signal_map = {
+
+            0: "HOLD",
+
+            1: "BUY",
+
+            2: "SELL"
+
+        }
+
+        return {
+
+            "rl_action": int(action),
+
+            "rl_signal": signal_map.get(
+                int(action),
+                "HOLD"
+            )
+
+        }
+
+    except Exception as e:
+
+        return {
+
+            "rl_action": 0,
+
+            "rl_signal": "HOLD",
+
+            "error": str(e)
+
+        }
+
+
+# ==========================
+# Fast Cache / Memory Save
+# ==========================
+
+def fast_sync_save(df, symbol):
+
+    latest_price = float(
+        df["close"].iloc[-1]
+    )
+
+    # ----------------------
+    # Redis
+    # ----------------------
+
+    try:
+
+        if redis_client is not None:
+
+            redis_client.set(
+                f"{symbol}:last_price",
+                str(latest_price)
+            )
+
+    except Exception as e:
+
+        print(
+            f"Redis save failed: {e}"
+        )
+
+    # ----------------------
+    # ChromaDB
+    # ----------------------
+
+    try:
+
+        if (
+
+            chroma_collection is not None
+
+            and
+
+            embed_model is not None
+
+        ):
+
+            document_text = (
+                f"{symbol} close "
+                f"{latest_price}"
+            )
+
+            embedding = embed_model.encode(
+                [document_text]
+            ).tolist()
+
+            chroma_collection.add(
+
+                ids=[
+                    f"{symbol}-{len(df)}"
+                ],
+
+                embeddings=embedding,
+
+                documents=[
+                    document_text
+                ]
+
+            )
+
+    except Exception as e:
+
+        print(
+            f"Chroma save failed: {e}"
+        )
+
+    # ----------------------
+    # FAISS
+    # ----------------------
+
+    try:
+
+        if (
+
+            faiss_index is not None
+
+            and
+
+            embed_model is not None
+
+        ):
+
+            vector = embed_model.encode(
+
+                [symbol]
+
+            ).astype(
+                "float32"
+            )
+
+            faiss_index.add(
+                vector
+            )
+
+    except Exception as e:
+
+        print(
+            f"FAISS save failed: {e}"
+        )
+
+    # ----------------------
+    # Success
+    # ----------------------
+
+    return True
+
+
+
+# ==========================
+# LangGraph Agent
+# ==========================
+
+def langgraph_agent(df, symbol):
+
+    # If LangGraph is unavailable,
+    # use a simple fallback.
+
+    if StateGraph is None:
+
+        return {
+
+            "chronos": "HOLD",
+
+            "rl": "HOLD",
+
+            "final": "HOLD"
+
+        }
+
+    try:
+
+        # ----------------------
+        # Node 1
+        # Chronos Forecast
+        # ----------------------
+
+        def node_chronos(state):
+
+            result = predict_next(df)
+
+            return {
+
+                "chronos": result["prediction"]
+
+            }
+
+        # ----------------------
+        # Node 2
+        # Reinforcement Learning
+        # ----------------------
+
+        def node_rl(state):
+
+            rl_result = reinforcement_predict(df)
+
+            return {
+
+                "rl": rl_result["rl_signal"]
+
+            }
+
+        # ----------------------
+        # Node 3
+        # Final Decision
+        # ----------------------
+
+        def node_final(state):
+
+            chronos_signal = state.get(
+                "chronos",
+                "HOLD"
+            )
+
+            rl_signal = state.get(
+                "rl",
+                "HOLD"
+            )
+
+            if (
+
+                chronos_signal == "BUY"
+
+                and
+
+                rl_signal == "BUY"
+
+            ):
+
+                final_signal = "BUY"
+
+            elif (
+
+                chronos_signal == "SELL"
+
+                and
+
+                rl_signal == "SELL"
+
+            ):
+
+                final_signal = "SELL"
+
+            else:
+
+                final_signal = "HOLD"
+
+            return {
+
+                "final": final_signal
+
+            }
+
+        # ----------------------
+        # Build Graph
+        # ----------------------
+
+        graph = StateGraph(dict)
+
+        graph.add_node(
+            "chronos",
+            node_chronos
+        )
+
+        graph.add_node(
+            "rl",
+            node_rl
+        )
+
+        graph.add_node(
+            "final",
+            node_final
+        )
+
+        graph.set_entry_point(
+            "chronos"
+        )
+
+        graph.add_edge(
+            "chronos",
+            "rl"
+        )
+
+        graph.add_edge(
+            "rl",
+            "final"
+        )
+
+        graph.add_edge(
+            "final",
+            END
+        )
+
+        app = graph.compile()
+
+        result = app.invoke({})
+
+        return result
+
+    except Exception as e:
+
+        return {
+
+            "chronos": "HOLD",
+
+            "rl": "HOLD",
+
+            "final": "HOLD",
+
+            "error": str(e)
+
+        }
+
+
+
+# ==========================
+# LangGraph Agent
+# ==========================
+
+def langgraph_agent(df, symbol):
+
+    # If LangGraph is unavailable,
+    # use a simple fallback.
+
+    if StateGraph is None:
+
+        return {
+
+            "chronos": "HOLD",
+
+            "rl": "HOLD",
+
+            "final": "HOLD"
+
+        }
+
+    try:
+
+        # ----------------------
+        # Node 1
+        # Chronos Forecast
+        # ----------------------
+
+        def node_chronos(state):
+
+            result = predict_next(df)
+
+            return {
+
+                "chronos": result["prediction"]
+
+            }
+
+        # ----------------------
+        # Node 2
+        # Reinforcement Learning
+        # ----------------------
+
+        def node_rl(state):
+
+            rl_result = reinforcement_predict(df)
+
+            return {
+
+                "rl": rl_result["rl_signal"]
+
+            }
+
+        # ----------------------
+        # Node 3
+        # Final Decision
+        # ----------------------
+
+        def node_final(state):
+
+            chronos_signal = state.get(
+                "chronos",
+                "HOLD"
+            )
+
+            rl_signal = state.get(
+                "rl",
+                "HOLD"
+            )
+
+            if (
+
+                chronos_signal == "BUY"
+
+                and
+
+                rl_signal == "BUY"
+
+            ):
+
+                final_signal = "BUY"
+
+            elif (
+
+                chronos_signal == "SELL"
+
+                and
+
+                rl_signal == "SELL"
+
+            ):
+
+                final_signal = "SELL"
+
+            else:
+
+                final_signal = "HOLD"
+
+            return {
+
+                "final": final_signal
+
+            }
+
+
+# ==========================
+# Chronos Forecast Prediction
+# ==========================
+
+def predict_next(df):
+
+    try:
+
+        last_price = float(
+            df["close"].iloc[-1]
+        )
+
+        # ----------------------
+        # Fallback Logic
+        # ----------------------
+
+        if chronos_pipeline is None:
+
+            moving_average = float(
+                df["close"].mean()
+            )
+
+            prediction = (
+                "BUY"
+                if last_price > moving_average
+                else "SELL"
+            )
+
+            return {
+
+                "prediction": prediction,
+
+                "predicted_price": last_price,
+
+                "last_price": last_price,
+
+                "confidence": 0.55
+
+            }
+
+        # ----------------------
+        # Chronos Forecast
+        # ----------------------
+
+        context = torch.tensor(
+            df["close"].values,
+            dtype=torch.float32
+        )
+
+        forecast = chronos_pipeline.predict(
+            context,
+            prediction_length=1
+        )
+
+        predicted_price = float(
+            forecast[0]
+            .mean()
+            .item()
+        )
+
+        prediction = (
+
+            "BUY"
+
+            if predicted_price > last_price
+
+            else "SELL"
+
+        )
+
+        confidence = min(
+
+            abs(
+                predicted_price -
+                last_price
+            ) / max(last_price, 1),
+
+            1.0
+
+        )
+
+        confidence = round(
+            0.50 + confidence,
+            2
+        )
+
+        return {
+
+            "prediction": prediction,
+
+            "predicted_price": predicted_price,
+
+            "last_price": last_price,
+
+            "confidence": confidence
+
+        }
+
+    except Exception as e:
+
+        last_price = float(
+            df["close"].iloc[-1]
+        )
+
+        return {
+
+            "prediction": "HOLD",
+
+            "predicted_price": last_price,
+
+            "last_price": last_price,
+
+            "confidence": 0.50,
+
+            "error": str(e)
+
+        }
+
+
+
+
+
+
